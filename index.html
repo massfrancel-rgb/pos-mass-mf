@@ -534,6 +534,11 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
 .docbus{gap:10px;align-items:flex-end}.docbus .fdl.grow{flex:2 1 220px}.docbus .micwrap{display:flex;gap:6px}.docbus .micwrap .in{flex:1}
 #dRes{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 @media (max-width:760px){.frango{flex-wrap:wrap !important}.frango .fdl{flex:1 1 130px}.docbus #dLimp{width:100%}}
+.dpcard{padding:10px 12px;margin-bottom:10px;border-left:4px solid #8A3FD1}
+.dptit{display:flex;align-items:center;gap:8px;margin-bottom:6px}.dptit svg{width:18px;height:18px}.dptit .small{margin-left:auto}
+.dpop{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;margin-top:6px;cursor:pointer;background:var(--surface)}
+.dpop input{margin-top:3px;width:18px;height:18px;flex:none}.dpop span{display:flex;flex-direction:column;gap:2px}.dpop b svg{width:15px;height:15px;vertical-align:-2px}
+.dpop small{color:var(--muted);font-size:12px}.dpop span.badge{display:inline-flex;flex-direction:row;align-self:flex-start;margin-top:2px}.dpop:has(input:checked){border-color:#E08A32;background:#FFF1E0}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -592,7 +597,7 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-11-28a';
+const APP_VER = '2026-11-28b';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -5194,9 +5199,13 @@ async function crearPedidosDesdeSeleccion(){
   // recuerda el proveedor habitual de cada producto
   const prods = []; sel.forEach(([id, s]) => { const p = S.prod.get(id); if (p && p.prov !== s.pr) prods.push(Object.assign({}, p, { prov: s.pr })); });
   if (prods.length) await putMuchos('prod', prods);
+  // por cada proveedor con pedidos abiertos: ¿agregar a uno existente o crear uno nuevo?
+  const destino = await elegirDestinoPedidos(grupos);
+  if (!destino) return;
   const creados = [];
   for (const [pr, its] of grupos) {
-    const existente = vivos('ped').find((x) => x.pr === pr && x.est === 'pend');
+    const dst = destino.get(pr);
+    const existente = dst && dst !== 'nuevo' ? S.ped.get(dst) : null;
     const it = its.map(([id, q]) => { const p = S.prod.get(id) || { n: id }; return { p: id, n: p.n, q, co: Number(p.co) || 0, coU: Number(p.co) || 0, iva: p.iva == null ? cfg().iva : Number(p.iva), un: p.un || 'UND' }; });
     if (existente) {
       const e = Object.assign({}, existente, { it: existente.it.slice() });
@@ -5217,6 +5226,27 @@ function siguientePedidoProv(){
   return 'PP-' + pad(max + 1, 6);
 }
 const EST_PED = { pend: ['Por enviar', 'gold'], env: ['Enviado', 'info'], rec: ['Recibido', 'ok'] };
+/** Pregunta, por proveedor, si los productos van a un pedido abierto o a uno nuevo. Devuelve Map(pr → idPedido | 'nuevo') o null si cancela */
+function elegirDestinoPedidos(grupos){
+  const abiertos = (pr) => vivos('ped').filter((x) => x.pr === pr && x.est !== 'rec').sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  const res = new Map(); const conAb = [];
+  grupos.forEach((its, pr) => { const ab = abiertos(pr); if (ab.length) conAb.push([pr, its, ab]); else res.set(pr, 'nuevo'); });
+  if (!conAb.length) return Promise.resolve(res);
+  return new Promise((ok) => {
+    let listo = false;
+    const m = modal({ title: 'Crear pedido', body:
+      '<p class="small muted" style="margin-top:0">Estos proveedores ya tienen pedidos abiertos. Elige si los productos se <b>agregan a un pedido existente</b> o se hace un <b>pedido nuevo</b>.</p>' +
+      conAb.map(([pr, its, ab]) => '<div class="card dpcard" data-pr="' + h(pr) + '"><div class="dptit">' + ic('truck') + '<b>' + h(nomProv(pr)) + '</b><span class="small muted">' + its.length + ' producto(s) marcados</span></div>' +
+        '<label class="dpop"><input type="radio" name="dp_' + h(pr) + '" value="nuevo"><span><b>' + ic('plus') + ' Crear un pedido nuevo</b><small>Se crea el ' + 'siguiente número de pedido solo con estos productos</small></span></label>' +
+        ab.map((x, j) => '<label class="dpop"><input type="radio" name="dp_' + h(pr) + '" value="' + h(x.id) + '"' + (j === 0 ? ' checked' : '') + '><span><b>Agregar al pedido ' + h(x.num) + '</b> <span class="badge ' + EST_PED[x.est][1] + '">' + EST_PED[x.est][0] + '</span>' +
+          '<small>' + fechaTxt(x.f) + ' · ' + (x.it || []).length + ' productos · ' + money(totPed(x.it || [], x.dp).tot) + '</small></span></label>').join('') + '</div>').join(''),
+      foot: '<button class="btn" data-x>Cancelar</button><button class="btn" id="dpNuevos">' + ic('plus') + 'Todos como pedidos nuevos</button><button class="btn c3d co" id="dpOk">' + ic('check') + 'Continuar</button>',
+      onClose: () => { if (!listo) ok(null); } });
+    const fin = () => { conAb.forEach(([pr]) => { const r = m.el.querySelector('input[name="dp_' + CSS.escape(pr) + '"]:checked'); res.set(pr, r ? r.value : 'nuevo'); }); listo = true; m.close(); ok(res); };
+    m.q('#dpOk').onclick = fin;
+    m.q('#dpNuevos').onclick = () => { qsa('input[type=radio][value="nuevo"]', m.el).forEach((r) => { r.checked = true; }); fin(); };
+  });
+}
 
 /* ---------- Lista de pedidos agrupados por proveedor ---------- */
 function verPedidos(){
