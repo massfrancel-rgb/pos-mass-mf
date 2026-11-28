@@ -539,6 +539,10 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
 .dpop{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;margin-top:6px;cursor:pointer;background:var(--surface)}
 .dpop input{margin-top:3px;width:18px;height:18px;flex:none}.dpop span{display:flex;flex-direction:column;gap:2px}.dpop b svg{width:15px;height:15px;vertical-align:-2px}
 .dpop small{color:var(--muted);font-size:12px}.dpop span.badge{display:inline-flex;flex-direction:row;align-self:flex-start;margin-top:2px}.dpop:has(input:checked){border-color:#E08A32;background:#FFF1E0}
+.pednom{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;background:#F1E8FF;border:1.5px solid #9663E6;color:#5A2DB0;font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;vertical-align:1px}
+.pednom svg{width:13px;height:13px}
+.ppgrid{display:grid;grid-template-columns:1.2fr 1.4fr .8fr .8fr;gap:10px;align-items:start}@media (max-width:900px){.ppgrid{grid-template-columns:1fr 1fr}}@media (max-width:560px){.ppgrid{grid-template-columns:1fr}}
+.pednomin{font-weight:700;text-transform:uppercase}.pednomin::placeholder{text-transform:none;font-weight:500}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -597,7 +601,7 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-11-28b';
+const APP_VER = '2026-11-28c';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -3115,7 +3119,7 @@ function pintarPedidosPendientes(cont){
       '<label class="chk small" style="margin:0"><input type="checkbox" id="ppAll"> Todos</label>' +
       '<button class="btn sm danger" id="ppDel" disabled>' + ic('trash') + 'Eliminar (<span id="ppN">0</span>)</button><button class="btn sm" id="ppTodos">Ver todos</button></div><div class="list">' +
     l.map((p) => { const u = (p.it || []).reduce((t, x) => t + (Number(x.q) || 0), 0);
-      return '<div class="li" data-ped="' + h(p.id) + '"><label class="pedck" data-noab="1"><input type="checkbox" data-pk="' + h(p.id) + '"></label><div class="grow"><div class="t">' + h(nomProv(p.pr)) + ' · ' + h(p.num) + ' <span class="badge ' + EST_PED[p.est][1] + '">' + EST_PED[p.est][0] + '</span></div>' +
+      return '<div class="li" data-ped="' + h(p.id) + '"><label class="pedck" data-noab="1"><input type="checkbox" data-pk="' + h(p.id) + '"></label><div class="grow"><div class="t">' + h(nomProv(p.pr)) + ' · ' + h(p.num) + ' <span class="badge ' + EST_PED[p.est][1] + '">' + EST_PED[p.est][0] + '</span>' + (p.nom ? ' <span class="pednom">' + ic('tag') + h(p.nom) + '</span>' : '') + '</div>' +
         '<div class="s">' + fechaTxt(p.f) + ' · ' + (p.it || []).length + ' productos · ' + numf(u) + ' u. · ' + h(nomVend(p.v)) + '</div></div>' +
         planCreditoMini(totPed(p.it || [], p.dp).tot) +
         '<button class="btn sm c3d cp" data-rec="' + h(p.id) + '">' + ic('truck') + 'Llegó: registrar compra</button></div>'; }).join('') + '</div></div>';
@@ -4823,8 +4827,8 @@ const REP = {
     const comp = (p) => { const co = p.comp && S.com.get(p.comp); return co && !co._d ? (co.num || 's/n') + ' · ' + fechaTxt(co.f) : (p.est === 'rec' ? (p.recF ? fechaTxt(p.recF) : 'Sí') : ''); };
     return { kpis: [['Pedidos', String(l.length)], ['Por enviar', String(n('pend'))], ['Enviados', String(n('env')), 'esperando que lleguen'], ['Recibidos', String(n('rec'))], ['Total c/IVA', money(l.reduce((t, p) => t + c(p), 0))]],
       cab: ['Pedido', 'Fecha', 'Proveedor', 'Estado', 'Productos', 'Unidades', 'Total c/IVA', 'Compra / recibido', 'Pidió'], num: [4, 5, 6], fmt: { 6: M$ }, clic: true,
-      filas: l.map((p) => [h(p.num), fechaTxt(p.f), h(nomProv(p.pr)), '<span class="badge ' + EST_PED[p.est][1] + '">' + EST_PED[p.est][0] + '</span>', (p.it || []).length, u(p), c(p), h(comp(p)), h(nomVend(p.v))]),
-      raw: l.map((p) => [p.num, p.f, nomProv(p.pr), EST_PED[p.est][0], (p.it || []).length, u(p), c(p), comp(p), nomVend(p.v)]),
+      filas: l.map((p) => [h(p.num) + (p.nom ? '<div class="small" style="color:#7A3FC4;font-weight:700">' + h(p.nom) + '</div>' : ''), fechaTxt(p.f), h(nomProv(p.pr)), '<span class="badge ' + EST_PED[p.est][1] + '">' + EST_PED[p.est][0] + '</span>', (p.it || []).length, u(p), c(p), h(comp(p)), h(nomVend(p.v))]),
+      raw: l.map((p) => [p.num + (p.nom ? ' · ' + p.nom : ''), p.f, nomProv(p.pr), EST_PED[p.est][0], (p.it || []).length, u(p), c(p), comp(p), nomVend(p.v)]),
       pie: ['Total', '', '', '', l.reduce((t, p) => t + (p.it || []).length, 0), l.reduce((t, p) => t + u(p), 0), r2(l.reduce((t, p) => t + c(p), 0)), '', ''],
       html: l.length ? '' : '<div class="note">No hay pedidos a proveedores en este período. Se crean en <b>Reportes → Stock bajo y agotados</b> o en <b>Compras → Pedidos a proveedores</b>.</div>',
       after: (out) => { const tb = qs('tbody', out); if (tb) tb.onclick = (e) => { const r = e.target.closest('[data-j]'); if (r) verPedido(l[+r.dataset.j]); }; } };
@@ -5212,7 +5216,7 @@ async function crearPedidosDesdeSeleccion(){
       it.forEach((x) => { const y = e.it.find((z) => z.p === x.p); if (y) y.q = x.q; else e.it.push(x); });
       await put('ped', e); creados.push(e);
     } else {
-      const ped = { id: uid('pp'), num: siguientePedidoProv(), pr, f: hoyISO(), ts: Date.now(), v: USR.id, it, est: 'pend', nota: '' };
+      const ped = { id: uid('pp'), num: siguientePedidoProv(), pr, f: hoyISO(), ts: Date.now(), v: USR.id, it, est: 'pend', nota: '', nom: (destino.nombres && destino.nombres.get(pr)) || '' };
       await put('ped', ped); creados.push(ped);
     }
   }
@@ -5237,12 +5241,14 @@ function elegirDestinoPedidos(grupos){
     const m = modal({ title: 'Crear pedido', body:
       '<p class="small muted" style="margin-top:0">Estos proveedores ya tienen pedidos abiertos. Elige si los productos se <b>agregan a un pedido existente</b> o se hace un <b>pedido nuevo</b>.</p>' +
       conAb.map(([pr, its, ab]) => '<div class="card dpcard" data-pr="' + h(pr) + '"><div class="dptit">' + ic('truck') + '<b>' + h(nomProv(pr)) + '</b><span class="small muted">' + its.length + ' producto(s) marcados</span></div>' +
-        '<label class="dpop"><input type="radio" name="dp_' + h(pr) + '" value="nuevo"><span><b>' + ic('plus') + ' Crear un pedido nuevo</b><small>Se crea el ' + 'siguiente número de pedido solo con estos productos</small></span></label>' +
-        ab.map((x, j) => '<label class="dpop"><input type="radio" name="dp_' + h(pr) + '" value="' + h(x.id) + '"' + (j === 0 ? ' checked' : '') + '><span><b>Agregar al pedido ' + h(x.num) + '</b> <span class="badge ' + EST_PED[x.est][1] + '">' + EST_PED[x.est][0] + '</span>' +
+        '<label class="dpop"><input type="radio" name="dp_' + h(pr) + '" value="nuevo"><span style="flex:1"><b>' + ic('plus') + ' Crear un pedido nuevo</b><small>Se crea el siguiente número de pedido solo con estos productos</small>' +
+          '<input class="in pednomin" data-nom="' + h(pr) + '" placeholder="Nombre del pedido (opcional): ej. Material eléctrico" maxlength="60" style="margin-top:6px"></span></label>' +
+        ab.map((x, j) => '<label class="dpop"><input type="radio" name="dp_' + h(pr) + '" value="' + h(x.id) + '"' + (j === 0 ? ' checked' : '') + '><span><b>Agregar al pedido ' + h(x.num) + (x.nom ? ' · ' + h(x.nom) : '') + '</b> <span class="badge ' + EST_PED[x.est][1] + '">' + EST_PED[x.est][0] + '</span>' +
           '<small>' + fechaTxt(x.f) + ' · ' + (x.it || []).length + ' productos · ' + money(totPed(x.it || [], x.dp).tot) + '</small></span></label>').join('') + '</div>').join(''),
       foot: '<button class="btn" data-x>Cancelar</button><button class="btn" id="dpNuevos">' + ic('plus') + 'Todos como pedidos nuevos</button><button class="btn c3d co" id="dpOk">' + ic('check') + 'Continuar</button>',
       onClose: () => { if (!listo) ok(null); } });
-    const fin = () => { conAb.forEach(([pr]) => { const r = m.el.querySelector('input[name="dp_' + CSS.escape(pr) + '"]:checked'); res.set(pr, r ? r.value : 'nuevo'); }); listo = true; m.close(); ok(res); };
+    qsa('[data-nom]', m.el).forEach((inp) => { inp.addEventListener('input', () => { if (inp.value.trim()) inp.closest('.dpop').querySelector('input[type=radio]').checked = true; }); });
+    const fin = () => { res.nombres = new Map(); conAb.forEach(([pr]) => { const r = m.el.querySelector('input[name="dp_' + CSS.escape(pr) + '"]:checked'); res.set(pr, r ? r.value : 'nuevo'); const ni = m.el.querySelector('[data-nom="' + CSS.escape(pr) + '"]'); if (ni && ni.value.trim()) res.nombres.set(pr, ni.value.trim()); }); listo = true; m.close(); ok(res); };
     m.q('#dpOk').onclick = fin;
     m.q('#dpNuevos').onclick = () => { qsa('input[type=radio][value="nuevo"]', m.el).forEach((r) => { r.checked = true; }); fin(); };
   });
@@ -5256,7 +5262,7 @@ function verPedidos(){
   const m = modal({ title: 'Pedidos a proveedores (' + l.length + ')', wide: true, body: l.length ? ks.map((k) => {
     const ps = grupos.get(k).sort((a, b) => (a.est === 'rec') - (b.est === 'rec') || (b.ts || 0) - (a.ts || 0));
     return '<h3 class="rgh" style="margin:10px 0 6px">' + ico3d('truck', ['#F2BC4A', '#C08510']) + h(k) + ' <span class="badge">' + ps.length + '</span></h3><div class="card" style="padding:4px 10px"><div class="list">' +
-      ps.map((p) => '<div class="li" data-id="' + h(p.id) + '"><label class="pedck" data-noab="1"><input type="checkbox" data-pk="' + h(p.id) + '"></label><div class="grow"><div class="t">' + h(p.num) + ' <span class="badge ' + EST_PED[p.est][1] + '">' + EST_PED[p.est][0] + '</span></div>' +
+      ps.map((p) => '<div class="li" data-id="' + h(p.id) + '"><label class="pedck" data-noab="1"><input type="checkbox" data-pk="' + h(p.id) + '"></label><div class="grow"><div class="t">' + h(p.num) + ' <span class="badge ' + EST_PED[p.est][1] + '">' + EST_PED[p.est][0] + '</span>' + (p.nom ? ' <span class="pednom">' + ic('tag') + h(p.nom) + '</span>' : '') + '</div>' +
         '<div class="s">' + fechaTxt(p.f) + ' · ' + (p.it || []).length + ' productos · ' + numf((p.it || []).reduce((s, x) => s + (Number(x.q) || 0), 0)) + ' u.' + (p.nota ? ' · ' + h(p.nota) : '') + '</div></div>' +
         '<div class="v">' + money(totPed(p.it, p.dp).tot) + '<div class="small muted" style="font-weight:400">total c/IVA</div></div></div>').join('') + '</div></div>';
   }).join('') : '<div class="empty"><b>No hay pedidos a proveedores</b>Créalos desde Reportes → Stock bajo y agotados marcando lo que necesitas, o con “Nuevo pedido”.</div>',
@@ -5305,8 +5311,9 @@ function verPedido(p0){
   const P = nuevo ? { id: uid('pp'), num: siguientePedidoProv(), pr: '', f: hoyISO(), ts: Date.now(), v: USR.id, it: [], est: 'pend', nota: '' } : JSON.parse(JSON.stringify(p0));
   delete P._u; delete P._d;
   const bloqueado = P.est === 'rec';
-  const m = modal({ title: 'Pedido a proveedor ' + P.num, wide: true, cls: 'full', sticky: true, body:
-    '<div class="grid3"><label class="f">Proveedor<select class="in" id="ppPr"' + (bloqueado ? ' disabled' : '') + '>' + opcionesProv(P.pr) + '</select></label>' +
+  const m = modal({ title: 'Pedido a proveedor ' + P.num + (P.nom ? ' · ' + P.nom : ''), wide: true, cls: 'full', sticky: true, body:
+    '<div class="ppgrid"><label class="f">Proveedor<select class="in" id="ppPr"' + (bloqueado ? ' disabled' : '') + '>' + opcionesProv(P.pr) + '</select></label>' +
+    '<label class="f">Nombre del pedido<input class="in pednomin" id="ppNom" value="' + h(P.nom || '') + '" placeholder="Ej.: Material eléctrico, Tubería PVC" maxlength="60"></label>' +
     '<label class="f">Fecha<input class="in" type="date" id="ppF" value="' + h(P.f) + '"' + (bloqueado ? ' disabled' : '') + '></label>' +
     '<label class="f">Estado<select class="in" id="ppE"><option value="pend">Por enviar</option><option value="env">Enviado</option><option value="rec">Recibido</option></select></label></div>' +
     (bloqueado ? '' : '<div style="margin:10px 0" id="ppBus"></div>') +
@@ -5322,7 +5329,7 @@ function verPedido(p0){
       '<button class="btn c3d cb" id="ppPdf">' + ic('pdf') + 'PDF</button><button class="btn c3d cv" id="ppWa">' + ic('wa') + 'Enviar por WhatsApp</button>' +
       (!bloqueado ? '<button class="btn c3d cp" id="ppCo">' + ic('truck') + 'Convertir en compra</button>' : '') + '<button class="btn c3d co" id="ppOk">' + ic('check') + 'Guardar</button>' });
   m.q('#ppE').value = P.est;
-  const leer = () => { P.pr = m.q('#ppPr').value; P.f = m.q('#ppF').value || hoyISO(); P.est = m.q('#ppE').value; P.nota = m.q('#ppN').value.trim(); };
+  const leer = () => { P.pr = m.q('#ppPr').value; P.f = m.q('#ppF').value || hoyISO(); P.est = m.q('#ppE').value; P.nota = m.q('#ppN').value.trim(); P.nom = m.q('#ppNom').value.trim(); };
   const pintarPie = () => {
     const u = P.it.reduce((t, x) => t + (Number(x.q) || 0), 0); const T = totPed(P.it, P.dp);
     m.q('#ppFoot').innerHTML = '<div class="tcasillas"><div class="tcas"><span>Productos</span><b>' + P.it.length + '</b></div><div class="tcas"><span>Unidades</span><b>' + numf(u) + '</b></div>' +
@@ -5476,8 +5483,8 @@ function verPedido(p0){
     const ver = await elegirVersionPedido(); if (!ver) return;
     const prov = S.prov.get(P.pr) || {};
     try {
-      const d = await pdfPedidoProv(P, ver === 'full'); const blob = d.output('blob'); const nom = 'Pedido-' + P.num + (ver === 'full' ? '' : ' (vendedor)') + '.pdf';
-      const txt = 'Buen día' + (prov.cont ? ' ' + prov.cont : '') + ', le envío el pedido ' + P.num + ' de MASS FERRETERÍA (' + P.it.length + ' productos). Por favor confirmar disponibilidad y precios. Gracias.';
+      const d = await pdfPedidoProv(P, ver === 'full'); const blob = d.output('blob'); const nom = 'Pedido-' + P.num + (P.nom ? ' ' + P.nom.replace(/[^\wÁÉÍÓÚÑáéíóúñ .-]/g, '') : '') + (ver === 'full' ? '' : ' (vendedor)') + '.pdf';
+      const txt = 'Buen día' + (prov.cont ? ' ' + prov.cont : '') + ', le envío el pedido ' + P.num + (P.nom ? ' – ' + P.nom : '') + ' de MASS FERRETERÍA (' + P.it.length + ' productos). Por favor confirmar disponibilidad y precios. Gracias.';
       const file = new File([blob], nom, { type: 'application/pdf' });
       let ok = false;
       if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: nom, text: txt }); ok = true; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -5535,7 +5542,7 @@ async function pdfPedidoProv(P, completo){
   doc.setFontSize(12); doc.setTextColor(...oro); doc.text('N° ' + P.num, W - Mg - 31, y + 14.5, { align: 'center' });
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...gris); doc.text(fechaTxt(P.f), W - Mg - 31, y + 20.5, { align: 'center' });
   y += 33;
-  const filas = [['Proveedor', prov.nombre], ['Razón social', prov.rs], ['RUC', prov.ruc], ['Vendedor', [prov.cont, prov.ctel].filter(Boolean).join(' · ')], ['Teléfono', prov.tel], ['Solicitado por', nomVend(P.v)]].filter((f) => f[1]);
+  const filas = [['Proveedor', prov.nombre], ['Pedido de', P.nom], ['Razón social', prov.rs], ['RUC', prov.ruc], ['Vendedor', [prov.cont, prov.ctel].filter(Boolean).join(' · ')], ['Teléfono', prov.tel], ['Solicitado por', nomVend(P.v)]].filter((f) => f[1]);
   doc.setFillColor(243, 233, 207); const alto = 5 + Math.ceil(filas.length / 2) * 5.5;
   doc.roundedRect(Mg, y, W - 2 * Mg, alto, 2, 2, 'F');
   filas.forEach(([k, v], i) => { const x = Mg + 4 + (i % 2) * 90, yr = y + 6 + Math.floor(i / 2) * 5.5;
