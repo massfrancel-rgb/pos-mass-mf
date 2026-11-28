@@ -526,6 +526,14 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
 .pedpend .li [data-rec]{grid-column:1/-1;width:100%;justify-content:center}
 .pedpend > .row .btn{flex:1}
 }
+.docfil{padding:12px;display:flex;flex-direction:column;gap:10px}
+.docfil #dPer .row{gap:10px;align-items:flex-end}
+.fdl{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;flex:1 1 150px;min-width:0}
+.fdl .in{text-transform:none;letter-spacing:0;font-weight:500}
+.frango{gap:10px}.frango .fdl{flex:1 1 0}
+.docbus{gap:10px;align-items:flex-end}.docbus .fdl.grow{flex:2 1 220px}.docbus .micwrap{display:flex;gap:6px}.docbus .micwrap .in{flex:1}
+#dRes{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+@media (max-width:760px){.frango{flex-wrap:wrap !important}.frango .fdl{flex:1 1 130px}.docbus #dLimp{width:100%}}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -584,7 +592,7 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-11-26a';
+const APP_VER = '2026-11-28a';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -1808,23 +1816,28 @@ function rangoPeriodo(p, d1, d2){
   }
 }
 /** Selector de período + vendedor. Guarda la elección. onChange({desde,hasta,vend,txt}) */
-function filtroPeriodo(cont, clave, onChange, conVend){
+function filtroPeriodo(cont, clave, onChange, conVend, opt){
+  opt = opt || {};
   const st = ls.get('f.' + clave, { p: 'hoy', d1: hoyISO(), d2: hoyISO(), v: '' });
   const vendOpts = esAdmin() || puede('rep') ? '<option value="">Todos los vendedores</option>' + vivos('vend').map((v) => '<option value="' + h(v.id) + '">' + h(v.nombre) + '</option>').join('') : '';
   cont.innerHTML = '<div class="row"><select class="in" id="fp_' + clave + '" style="width:auto;flex:1 1 160px">' + Object.keys(PERIODOS).map((k) => '<option value="' + k + '">' + PERIODOS[k] + '</option>').join('') + '</select>' +
-    '<span class="row hide" id="fr_' + clave + '" style="flex:1 1 280px"><input class="in" type="date" id="f1_' + clave + '" style="flex:1"><input class="in" type="date" id="f2_' + clave + '" style="flex:1"></span>' +
+    (opt.fechas ? '<span class="row frango" id="fr_' + clave + '" style="flex:2 1 360px;flex-wrap:nowrap"><label class="fdl">Desde<input class="in" type="date" id="f1_' + clave + '"></label><label class="fdl">Hasta<input class="in" type="date" id="f2_' + clave + '"></label></span>'
+      : '<span class="row hide" id="fr_' + clave + '" style="flex:1 1 280px"><input class="in" type="date" id="f1_' + clave + '" style="flex:1"><input class="in" type="date" id="f2_' + clave + '" style="flex:1"></span>') +
     (conVend && vendOpts ? '<select class="in" id="fv_' + clave + '" style="width:auto;flex:1 1 160px">' + vendOpts + '</select>' : '') + '</div>';
   const sp = $('fp_' + clave), f1 = $('f1_' + clave), f2 = $('f2_' + clave), fv = $('fv_' + clave);
   sp.value = st.p; f1.value = st.d1; f2.value = st.d2; if (fv) fv.value = st.v || '';
   const emitir = () => {
     st.p = sp.value; st.d1 = f1.value; st.d2 = f2.value; st.v = fv ? fv.value : ''; ls.set('f.' + clave, st);
-    $('fr_' + clave).classList.toggle('hide', st.p !== 'rango');
+    if (!opt.fechas) $('fr_' + clave).classList.toggle('hide', st.p !== 'rango');
     const [desde, hasta] = rangoPeriodo(st.p, st.d1, st.d2);
+    if (opt.fechas && st.p !== 'rango') { f1.value = st.p === 'todo' ? '' : desde; f2.value = st.p === 'todo' ? '' : hasta; }
     const vend = (esAdmin() || puede('rep')) ? st.v : USR.id;
     onChange({ desde, hasta, vend, txt: st.p === 'rango' ? fechaTxt(desde) + ' al ' + fechaTxt(hasta) : PERIODOS[st.p] + (st.p === 'todo' ? '' : ' (' + (desde === hasta ? fechaTxt(desde) : fechaTxt(desde) + ' – ' + fechaTxt(hasta)) + ')') });
   };
+  if (opt.fechas) [f1, f2].forEach((x) => x.addEventListener('change', () => { if (!f1.value) f1.value = f2.value || hoyISO(); if (!f2.value) f2.value = hoyISO(); if (f1.value > f2.value) { const t = f1.value; f1.value = f2.value; f2.value = t; } sp.value = 'rango'; }, true));
   [sp, f1, f2, fv].forEach((x) => x && x.addEventListener('change', emitir));
   emitir();
+  return { poner: (p) => { sp.value = p; emitir(); } };
 }
 const enRango = (f, F) => f >= F.desde && f <= F.hasta;
 
@@ -1842,33 +1855,42 @@ function pgDocs(){
   const v = $('view');
   v.innerHTML = '<div class="pagehead"><h2>Documentos</h2><button class="btn sm c3d cv" id="dNueva">' + ic('plus') + 'Nueva venta</button></div>' +
     '<div class="stack"><div class="seg" id="dTp"><button data-v="">Todos</button><button data-v="F">Facturas</button><button data-v="N">Notas de venta</button><button data-v="P">Pedidos</button><button data-v="C">Notas de crédito</button></div>' +
-    '<div id="dPer"></div><div class="row"><input class="in grow" id="dQ" type="search" placeholder="Buscar N°, cliente o producto"><select class="in" id="dEst" style="width:auto"><option value="">Todos los estados</option><option value="pend">Pedidos pendientes</option><option value="cxc">Por cobrar</option><option value="an">Anulados</option></select></div>' +
+    '<div class="card docfil"><div id="dPer"></div><div class="row docbus"><label class="fdl grow">Cliente<input class="in" id="dCli" type="search" list="dlCli" autocomplete="off" placeholder="Nombre, RUC o cédula del cliente"></label>' +
+    '<label class="fdl grow">N° de documento o producto<input class="in" id="dQ" type="search" placeholder="Ej.: 000000006 o tubo"></label>' +
+    '<label class="fdl">Estado<select class="in" id="dEst"><option value="">Todos los estados</option><option value="pend">Pedidos pendientes</option><option value="cxc">Por cobrar</option><option value="an">Anulados</option></select></label>' +
+    '<button class="btn" id="dLimp" title="Quitar los filtros de búsqueda">' + ic('x') + 'Limpiar</button></div>' +
+    '<datalist id="dlCli">' + Array.from(new Set(vivos('cli').map((c) => c.nombre).filter(Boolean))).sort().map((n) => '<option value="' + h(n) + '">').join('') + '</datalist></div>' +
     '<div id="dRes" class="small muted"></div><div class="card" style="padding:4px 10px"><div class="list" id="dList"></div></div></div>';
   $('dNueva').onclick = () => irA('vender');
   let tp = prm.get('tp') || '', F = null;
   if (prm.get('est')) $('dEst').value = prm.get('est');
   const pintar = () => {
     qsa('#dTp button').forEach((b) => b.classList.toggle('on', b.dataset.v === tp));
-    const est = $('dEst').value, w = norm($('dQ').value).split(' ').filter(Boolean);
+    const est = $('dEst').value, w = norm($('dQ').value).split(' ').filter(Boolean), wc = norm($('dCli').value).split(' ').filter(Boolean);
     const verTodos = esAdmin() || puede('rep');
     let l = vivos('vta').filter((d) => (!tp || d.tp === tp) && (verTodos || d.v === USR.id));
     if (est === 'pend') l = l.filter((d) => d.tp === 'P' && !d.cv && !d.an);
     else if (est === 'cxc') l = l.filter((d) => saldo(d) > 0);
     else if (est === 'an') l = l.filter((d) => d.an);
-    if (!(est === 'pend' || est === 'cxc')) l = l.filter((d) => enRango(d.f, F) && (!F.vend || d.v === F.vend));
+    if (wc.length) l = l.filter((d) => { const hay = norm(nomCli(d) + ' ' + ((d.cli && (d.cli.ruc || '')) || '') + ' ' + ((d.cli && (d.cli.tel || '')) || '')); return wc.every((x) => hay.includes(x)); });
     if (w.length) l = l.filter((d) => { const hay = norm(d.num + ' ' + nomCli(d) + ' ' + ((d.cli && d.cli.ruc) || '') + ' ' + (d.it || []).map((x) => x.n + ' ' + x.p).join(' ') + ' ' + (d.sri || '')); return w.every((x) => hay.includes(x)); });
+    const fuera = (wc.length || w.length) && F.desde !== '0000-00-00' ? l.filter((d) => !enRango(d.f, F)).length : 0;
+    if (!(est === 'pend' || est === 'cxc')) l = l.filter((d) => enRango(d.f, F) && (!F.vend || d.v === F.vend));
     l.sort((a, b) => (b.ts || 0) - (a.ts || 0));
     const tot = l.filter((d) => !d.an && d.tp !== 'P').reduce((s, d) => s + d.tot, 0);   // las NC restan
-    $('dRes').textContent = l.length + ' documentos' + (tp !== 'P' ? ' · Vendido: ' + money(tot) : '');
+    $('dRes').innerHTML = '<b>' + l.length + '</b> documentos · ' + h(F.txt) + (tp !== 'P' ? ' · Vendido: <b>' + money(tot) + '</b>' : '') +
+      (fuera ? ' <button class="btn sm c3d cb" id="dTodo" style="margin-left:8px">' + ic('search') + 'Hay ' + fuera + ' más en otras fechas: buscar en todas</button>' : '');
     $('dList').innerHTML = l.length ? l.slice(0, 300).map((d) => '<div class="li" data-id="' + h(d.id) + '"><div class="grow"><div class="t">' + h(DOC[d.tp]) + ' ' + h(d.num) + ' ' + estadoDoc(d) + '</div>' +
       '<div class="s">' + fechaTxt(d.f) + ' ' + (d.anf ? '' : horaTxt(d.ts)) + ' · ' + h(nomCli(d)) + ' · ' + h(nomVend(d.v)) + ' · ' + h(nomFp(d)) + (d.tp === 'C' ? ' · modifica ' + h(d.vrefNum || '') : '') + '</div></div>' +
       '<div class="v" style="' + (d.an ? 'text-decoration:line-through;opacity:.5' : '') + '">' + money(d.tot) + '</div></div>').join('') +
       (l.length > 300 ? '<div class="empty small">Se muestran los 300 más recientes. Usa el buscador o el período.</div>' : '') : '<div class="empty"><b>Sin documentos</b>Cambia el período o los filtros.</div>';
   };
   $('dTp').onclick = (e) => { const b = e.target.closest('button'); if (b) { tp = b.dataset.v; pintar(); } };
-  $('dQ').oninput = pintar; $('dEst').onchange = pintar;
+  $('dQ').oninput = pintar; $('dEst').onchange = pintar; $('dCli').oninput = pintar;
+  $('dLimp').onclick = () => { $('dQ').value = ''; $('dCli').value = ''; $('dEst').value = ''; pintar(); };
+  $('dRes').onclick = (e) => { if (e.target.closest('#dTodo') && perD) perD.poner('todo'); };
   $('dList').onclick = (e) => { const d = e.target.closest('[data-id]'); if (d) verDocumento(S.vta.get(d.dataset.id)); };
-  filtroPeriodo($('dPer'), 'docs', (f) => { F = f; pintar(); }, true);
+  const perD = filtroPeriodo($('dPer'), 'docs', (f) => { F = f; pintar(); }, true, { fechas: true });
 }
 
 function verDocumento(v0, recien){
