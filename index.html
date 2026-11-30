@@ -601,7 +601,7 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-11-30a';
+const APP_VER = '2026-11-30b';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -5532,40 +5532,55 @@ async function pdfPedidoProv(P, completo){
   const J = await libPDF(); const C = cfg(); const prov = S.prov.get(P.pr) || {};
   const doc = new J({ unit: 'mm', format: 'a4' });
   const W = 210, Mg = 15, oro = [201, 154, 46], osc = [26, 24, 20], gris = [94, 88, 76];
-  let y = 15;
-  const logo = await logoData(); if (logo) doc.addImage(logo, 'PNG', Mg, y, 22, 25.3);
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(...osc); doc.text(C.nombre, Mg + 27, y + 7);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...gris);
-  let yy = y + 12.5; [C.ruc ? 'RUC ' + C.ruc : '', C.dir, C.ciudad, 'WhatsApp ' + C.tel].filter(Boolean).forEach((l) => { doc.text(l, Mg + 27, yy); yy += 4.3; });
-  doc.setDrawColor(...oro); doc.setLineWidth(0.6); doc.roundedRect(W - Mg - 62, y, 62, 26, 2, 2);
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...osc); doc.text('PEDIDO A PROVEEDOR', W - Mg - 31, y + 7.5, { align: 'center' });
-  doc.setFontSize(12); doc.setTextColor(...oro); doc.text('N° ' + P.num, W - Mg - 31, y + 14.5, { align: 'center' });
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...gris); doc.text(fechaTxt(P.f), W - Mg - 31, y + 20.5, { align: 'center' });
-  y += 33;
-  const filas = [['Proveedor', prov.nombre], ['Pedido de', P.nom], ['Razón social', prov.rs], ['RUC', prov.ruc], ['Vendedor', [prov.cont, prov.ctel].filter(Boolean).join(' · ')], ['Teléfono', prov.tel], ['Solicitado por', nomVend(P.v)]].filter((f) => f[1]);
-  doc.setFillColor(243, 233, 207); const alto = 5 + Math.ceil(filas.length / 2) * 5.5;
-  doc.roundedRect(Mg, y, W - 2 * Mg, alto, 2, 2, 'F');
-  filas.forEach(([k, v], i) => { const x = Mg + 4 + (i % 2) * 90, yr = y + 6 + Math.floor(i / 2) * 5.5;
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...osc); doc.text(k + ':', x, yr); doc.setFont('helvetica', 'normal'); doc.text(doc.splitTextToSize(String(v), 58)[0], x + 26, yr); });
-  y += alto + 6;
-  const col = completo ? { n: Mg, cant: Mg + 8, un: Mg + 22, cod: Mg + 35, desc: Mg + 55, descW: 60, pu: W - Mg - 47, iva: W - Mg - 25, tot: W - Mg - 1.5 }
-    : { n: Mg, cant: Mg + 10, un: Mg + 28, cod: Mg + 44, desc: Mg + 66, descW: W - Mg - (Mg + 66) - 2 };
-  const cab = () => { doc.setFillColor(...osc); doc.rect(Mg, y, W - 2 * Mg, 8, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(243, 233, 207);
-    doc.text('#', col.n + 2, y + 5.4); doc.text('CANT.', col.cant + 2, y + 5.4); doc.text('UNID.', col.un + 1, y + 5.4); doc.text('CÓDIGO', col.cod + 1, y + 5.4); doc.text('DESCRIPCIÓN', col.desc, y + 5.4);
-    if (completo) { doc.text('P. S/IVA', col.pu, y + 5.4, { align: 'right' }); doc.text('P. C/IVA', col.iva, y + 5.4, { align: 'right' }); doc.text('TOTAL', col.tot, y + 5.4, { align: 'right' }); }
-    y += 8; };
-  cab(); doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
+  let y = 14;
+  const rucE = C.ruc || '1102868245001', resp = C.resp || 'Ernesto Iglesias J.';
+  // ---- encabezado: logo, datos de la empresa y recuadro del pedido
+  const logo = await logoData(); if (logo) doc.addImage(logo, 'PNG', Mg, y, 26, 29.9);
+  const xe = Mg + 31;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(21); doc.setTextColor(...oro); doc.text(String(C.nombre || 'MASS FERRETERÍA').toUpperCase(), xe, y + 8);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.6); doc.setTextColor(...osc);
+  let yy = y + 14; [resp + '        RUC: ' + rucE, C.dir, String(C.ciudad || '').replace(' · Ecuador', '').toUpperCase(), 'Tel / WhatsApp: ' + C.tel].filter(Boolean).forEach((l) => { doc.text(l, xe, yy); yy += 4.2; });
+  const bx = W - Mg - 52;
+  doc.setFillColor(...oro); doc.rect(bx, y + 2, 52, 9, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(255); doc.text('PEDIDO DE COMPRA', bx + 26, y + 8, { align: 'center' });
+  doc.setFontSize(11); doc.setTextColor(...osc); doc.text(P.num, bx + 26, y + 18, { align: 'center' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.6); doc.text('Fecha: ' + fechaTxt(P.f), bx + 26, y + 23, { align: 'center' });
+  if (P.nom) { doc.setFont('helvetica', 'bold'); doc.setFontSize(8.6); doc.setTextColor(...oro); doc.text(doc.splitTextToSize(String(P.nom).toUpperCase(), 52)[0], bx + 26, y + 28, { align: 'center' }); }
+  y += 34; doc.setDrawColor(...osc); doc.setLineWidth(0.5); doc.line(Mg, y, W - Mg, y); y += 5;
+  // ---- recuadros PROVEEDOR / COMPRADOR
+  const cw = (W - 2 * Mg - 6) / 2;
+  const fP = [['Nombre', prov.nombre], ['Razón social', prov.rs], ['RUC', prov.ruc], ['Vendedor', [prov.cont, prov.ctel].filter(Boolean).join(' · ')], ['Teléfono', prov.tel], ['Pedido de', P.nom]].filter((f) => f[1]);
+  const fC = [['Nombre', C.nombre], ['Responsable', resp], ['RUC', rucE], ['Dirección', C.dir], ['Teléfono', C.tel], ['Solicitado por', nomVend(P.v)]].filter((f) => f[1]);
+  const hBox = 9 + Math.max(fP.length, fC.length) * 4.6 + 2;
+  [['PROVEEDOR', fP, Mg], ['COMPRADOR', fC, Mg + cw + 6]].forEach(([t, fl, x]) => {
+    doc.setDrawColor(...osc); doc.setLineWidth(0.3); doc.rect(x, y, cw, hBox);
+    doc.setFillColor(...osc); doc.rect(x, y, cw, 6.5, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(255); doc.text(t, x + 3, y + 4.5);
+    fl.forEach(([k, v], j) => { const yr = y + 11 + j * 4.6; doc.setFont('helvetica', 'bold'); doc.setFontSize(8.4); doc.setTextColor(...osc); doc.text(k + ':', x + 3, yr);
+      doc.setFont('helvetica', 'normal'); doc.text(doc.splitTextToSize(String(v), cw - 30)[0], x + 26, yr); });
+  });
+  y += hBox + 6;
+  // ---- tabla con líneas
+  const anchos = completo ? [8, 11, 11, 19, 0, 21, 21, 21] : [8, 13, 13, 24, 0];
+  const tw = W - 2 * Mg; anchos[4] = tw - anchos.reduce((t, v) => t + v, 0);
+  const xs = []; anchos.reduce((x, w) => { xs.push(x); return x + w; }, Mg);
+  const cabs = completo ? ['#', 'CANT.', 'UNID.', 'CÓDIGO', 'DESCRIPCIÓN', 'P. S/IVA', 'P. C/IVA', 'TOTAL'] : ['#', 'CANT.', 'UNID.', 'CÓDIGO', 'DESCRIPCIÓN'];
+  const alin = ['center', 'center', 'center', 'left', 'left', 'right', 'right', 'right'];
+  const txtCel = (t, k, yb) => { const x = alin[k] === 'center' ? xs[k] + anchos[k] / 2 : alin[k] === 'right' ? xs[k] + anchos[k] - 1.8 : xs[k] + 1.8; doc.text(t, x, yb, { align: alin[k] }); };
+  const lineasV = (y0, hh) => { doc.setDrawColor(150, 144, 130); doc.setLineWidth(0.2); doc.rect(Mg, y0, tw, hh); xs.slice(1).forEach((x) => doc.line(x, y0, x, y0 + hh)); };
+  const cab = () => { doc.setFillColor(...osc); doc.rect(Mg, y, tw, 7.5, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.2); doc.setTextColor(255);
+    cabs.forEach((c, k) => txtCel(c, k, y + 5)); doc.setDrawColor(90, 86, 78); doc.setLineWidth(0.2); xs.slice(1).forEach((x) => doc.line(x, y, x, y + 7.5)); y += 7.5; };
+  cab();
   P.it.filter((x) => x.q > 0).forEach((x, i) => {
-    const desc = doc.splitTextToSize(x.n, col.descW); const hh = Math.max(7, desc.length * 4.4 + 2.6);
-    if (y + hh > 268) { doc.addPage(); y = 15; cab(); doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); }
-    if (i % 2) { doc.setFillColor(251, 250, 246); doc.rect(Mg, y, W - 2 * Mg, hh, 'F'); }
-    doc.setTextColor(...gris); doc.text(String(i + 1), col.n + 2, y + 4.8);
-    doc.setTextColor(...osc); doc.setFont('helvetica', 'bold'); doc.text(numf(x.q), col.cant + 2, y + 4.8); doc.setFont('helvetica', 'normal');
-    doc.setTextColor(...gris); doc.text(String(x.un || 'UND'), col.un + 1, y + 4.8); doc.text(String(x.p).slice(0, 12), col.cod + 1, y + 4.8);
-    doc.setTextColor(...osc); doc.text(desc, col.desc, y + 4.8);
-    if (completo) { const k = calcPed(x); doc.text(money4(x.co), col.pu, y + 4.8, { align: 'right' }); doc.setFont('helvetica', 'bold'); doc.text(money4(r4((Number(x.co) || 0) * (1 + (Number(k.iva) || 0) / 100))), col.iva, y + 4.8, { align: 'right' }); doc.setFont('helvetica', 'normal');
-      doc.setTextColor(...osc); doc.setFont('helvetica', 'bold'); doc.text(money(k.tot), col.tot, y + 4.8, { align: 'right' }); doc.setFont('helvetica', 'normal'); }
-    y += hh; doc.setDrawColor(231, 226, 214); doc.setLineWidth(0.2); doc.line(Mg, y, W - Mg, y);
+    doc.setFontSize(8.4); const desc = doc.splitTextToSize(String(x.n || '').toUpperCase(), anchos[4] - 3.6); const hh = Math.max(7, desc.length * 3.8 + 3.2);
+    if (y + hh > 272) { doc.addPage(); y = 15; cab(); }
+    if (i % 2) { doc.setFillColor(250, 247, 238); doc.rect(Mg, y, tw, hh, 'F'); }
+    lineasV(y, hh); const yb = y + 4.6;
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(...gris); txtCel(String(i + 1), 0, yb);
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(...osc); txtCel(numf(x.q), 1, yb);
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(...gris); txtCel(String(x.un || 'UND'), 2, yb); txtCel(String(x.p).slice(0, 12), 3, yb);
+    doc.setTextColor(...osc); doc.text(desc, xs[4] + 1.8, yb);
+    if (completo) { const k = calcPed(x); doc.setTextColor(...gris); txtCel(money4(x.co), 5, yb);
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(...osc); txtCel(money4(r4((Number(x.co) || 0) * (1 + (Number(k.iva) || 0) / 100))), 6, yb); txtCel(money(k.tot), 7, yb); doc.setFont('helvetica', 'normal'); }
+    y += hh;
   });
   y += 7; if (y > 260) { doc.addPage(); y = 20; }
   doc.setFontSize(9.5); doc.setTextColor(...osc);
