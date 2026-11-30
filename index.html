@@ -601,7 +601,7 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-11-28c';
+const APP_VER = '2026-11-30a';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -5548,11 +5548,11 @@ async function pdfPedidoProv(P, completo){
   filas.forEach(([k, v], i) => { const x = Mg + 4 + (i % 2) * 90, yr = y + 6 + Math.floor(i / 2) * 5.5;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...osc); doc.text(k + ':', x, yr); doc.setFont('helvetica', 'normal'); doc.text(doc.splitTextToSize(String(v), 58)[0], x + 26, yr); });
   y += alto + 6;
-  const col = completo ? { n: Mg, cant: Mg + 8, un: Mg + 22, cod: Mg + 35, desc: Mg + 55, descW: 66, pu: W - Mg - 40, iva: W - Mg - 24, tot: W - Mg - 1.5 }
+  const col = completo ? { n: Mg, cant: Mg + 8, un: Mg + 22, cod: Mg + 35, desc: Mg + 55, descW: 60, pu: W - Mg - 47, iva: W - Mg - 25, tot: W - Mg - 1.5 }
     : { n: Mg, cant: Mg + 10, un: Mg + 28, cod: Mg + 44, desc: Mg + 66, descW: W - Mg - (Mg + 66) - 2 };
   const cab = () => { doc.setFillColor(...osc); doc.rect(Mg, y, W - 2 * Mg, 8, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(243, 233, 207);
     doc.text('#', col.n + 2, y + 5.4); doc.text('CANT.', col.cant + 2, y + 5.4); doc.text('UNID.', col.un + 1, y + 5.4); doc.text('CÓDIGO', col.cod + 1, y + 5.4); doc.text('DESCRIPCIÓN', col.desc, y + 5.4);
-    if (completo) { doc.text('P. UNIT.', col.pu, y + 5.4, { align: 'right' }); doc.text('IVA', col.iva, y + 5.4, { align: 'right' }); doc.text('TOTAL', col.tot, y + 5.4, { align: 'right' }); }
+    if (completo) { doc.text('P. S/IVA', col.pu, y + 5.4, { align: 'right' }); doc.text('P. C/IVA', col.iva, y + 5.4, { align: 'right' }); doc.text('TOTAL', col.tot, y + 5.4, { align: 'right' }); }
     y += 8; };
   cab(); doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
   P.it.filter((x) => x.q > 0).forEach((x, i) => {
@@ -5563,7 +5563,7 @@ async function pdfPedidoProv(P, completo){
     doc.setTextColor(...osc); doc.setFont('helvetica', 'bold'); doc.text(numf(x.q), col.cant + 2, y + 4.8); doc.setFont('helvetica', 'normal');
     doc.setTextColor(...gris); doc.text(String(x.un || 'UND'), col.un + 1, y + 4.8); doc.text(String(x.p).slice(0, 12), col.cod + 1, y + 4.8);
     doc.setTextColor(...osc); doc.text(desc, col.desc, y + 4.8);
-    if (completo) { const k = calcPed(x); doc.text(money4(x.co), col.pu, y + 4.8, { align: 'right' }); doc.setTextColor(...gris); doc.text(numf(k.iva) + '%', col.iva, y + 4.8, { align: 'right' });
+    if (completo) { const k = calcPed(x); doc.text(money4(x.co), col.pu, y + 4.8, { align: 'right' }); doc.setFont('helvetica', 'bold'); doc.text(money4(r4((Number(x.co) || 0) * (1 + (Number(k.iva) || 0) / 100))), col.iva, y + 4.8, { align: 'right' }); doc.setFont('helvetica', 'normal');
       doc.setTextColor(...osc); doc.setFont('helvetica', 'bold'); doc.text(money(k.tot), col.tot, y + 4.8, { align: 'right' }); doc.setFont('helvetica', 'normal'); }
     y += hh; doc.setDrawColor(231, 226, 214); doc.setLineWidth(0.2); doc.line(Mg, y, W - Mg, y);
   });
