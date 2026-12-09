@@ -543,6 +543,21 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
 .pednom svg{width:13px;height:13px}
 .ppgrid{display:grid;grid-template-columns:1.2fr 1.4fr .8fr .8fr;gap:10px;align-items:start}@media (max-width:900px){.ppgrid{grid-template-columns:1fr 1fr}}@media (max-width:560px){.ppgrid{grid-template-columns:1fr}}
 .pednomin{font-weight:700;text-transform:uppercase}.pednomin::placeholder{text-transform:none;font-weight:500}
+.cd{--c1:#4B5563;--c2:#1F2937;--c3:#0B0F17}
+.vpkpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}
+.vpk{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:inherit}
+.vpk span{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;text-transform:uppercase;color:var(--c)}.vpk span svg{width:16px;height:16px}
+.vpk b{font-size:26px;line-height:1.1}.vpk small{font-size:12.5px;color:var(--muted);font-weight:700}
+.vpk:hover{border-color:var(--c)}.vpk.on{background:var(--c);border-color:var(--c);color:#fff}.vpk.on span,.vpk.on small{color:#fff}
+.vpfil{gap:10px;margin-bottom:10px}.vpfil select{width:auto;min-width:240px}
+.vptbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.vptbl th{background:#1f2a44;color:#fff;text-align:left;padding:9px 10px;font-size:12px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.vptbl td{padding:9px 10px;border-top:1px solid var(--line);vertical-align:top}.vptbl tbody tr{cursor:pointer}.vptbl tbody tr:hover td{background:#FFF6E3}
+.vptbl tbody tr:nth-child(even) td{background:rgba(0,0,0,.02)}.vptbl .r{text-align:right}.vptbl .c-ck{width:34px}.vptbl .c-ck input{width:18px;height:18px}
+.vptbl .pednom{margin-top:3px}
+@media (max-width:760px){.vpkpis{grid-template-columns:repeat(2,1fr)}.vpkpis .vpk:first-child{grid-column:1/-1}.vpfil select{min-width:0;flex:1 1 100%}
+  .vptbl thead{display:none}.vptbl,.vptbl tbody{display:block;border:0;background:none}.vptbl tr{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+  .vptbl td{border:0;padding:0;background:none !important}.vptbl td.c-ck{grid-row:span 3}.vptbl td::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase}.vptbl td.c-ck::before{content:''}.vptbl .r{text-align:left}}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -601,7 +616,7 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-11-30b';
+const APP_VER = '2026-12-08a';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -3082,14 +3097,14 @@ const nomProv = (id) => (S.prov.get(id) || {}).nombre || '—';
 
 function pgCompras(){
   const v = $('view');
-  v.innerHTML = '<div class="pagehead"><h2>Compras</h2><a class="btn sm c3d ca" href="#proveedores">' + ic('truck') + 'Proveedores</a><button class="btn sm c3d co" id="coBor">' + ic('clip') + 'Borradores <span class="nbadge" id="coBorN"></span></button><button class="btn sm c3d cp" id="coPed">' + ic('list') + 'Pedidos a proveedores <span class="nbadge" id="coPedN"></span></button><button class="btn sm c3d cv" id="coNueva">' + ic('plus') + 'Nueva compra</button></div>' +
+  v.innerHTML = '<div class="pagehead"><h2>Compras</h2><a class="btn sm c3d ca" href="#proveedores">' + ic('truck') + 'Proveedores</a><button class="btn sm c3d co" id="coBor">' + ic('clip') + 'Borradores <span class="nbadge" id="coBorN"></span></button><button class="btn sm c3d cp" id="coPed">' + ic('list') + 'Pedidos a proveedores <span class="nbadge" id="coPedN"></span></button><button class="btn sm c3d cd" id="coPedT">' + ic('list') + 'Todos los pedidos</button><button class="btn sm c3d cv" id="coNueva">' + ic('plus') + 'Nueva compra</button></div>' +
     '<div class="stack"><div id="coPer"></div><div class="row"><select class="in" id="coProv" style="flex:1 1 200px;width:auto"><option value="">Todos los proveedores</option>' +
     vivos('prov').sort((a, b) => a.nombre.localeCompare(b.nombre)).map((p) => '<option value="' + h(p.id) + '">' + h(p.nombre) + '</option>').join('') + '</select><input class="in" id="coQ" type="search" placeholder="Buscar N° o producto" style="flex:1 1 200px"></div>' +
     '<div id="coPendPed"></div><div class="small muted" id="coRes"></div><div class="card" style="padding:4px 10px"><div class="list" id="coList"></div></div></div>';
   $('coNueva').onclick = () => editarCompra(null);
   migrarBorradorLocal();
   $('coBor').onclick = verBorradores;
-  $('coPed').onclick = verPedidos;
+  $('coPed').onclick = () => verPedidos('abiertos'); $('coPedT').onclick = () => verPedidos('todos');
   const np = vivos('ped').filter((p) => p.est !== 'rec').length; $('coPedN').textContent = np; $('coPedN').style.display = np ? '' : 'none';
   pintarPedidosPendientes($('coPendPed'));
   const nb = borradores().length; $('coBorN').textContent = nb; $('coBorN').style.display = nb ? '' : 'none';
@@ -3133,7 +3148,7 @@ function pintarPedidosPendientes(cont){
     if (e.target.closest('#ppDel')) { if (await eliminarPedidos(Array.from(sel))) render(); return; }
     const r = e.target.closest('[data-rec]'); if (r) { e.stopPropagation(); return compraDesdePedido(S.ped.get(r.dataset.rec)); }
     const li = e.target.closest('[data-ped]'); if (li) return verPedido(S.ped.get(li.dataset.ped));
-    if (e.target.closest('#ppTodos')) verPedidos();
+    if (e.target.closest('#ppTodos')) verPedidos('todos');
   };
 }
 /** Elimina uno o varios pedidos a proveedores (pregunta antes) */
@@ -5255,24 +5270,46 @@ function elegirDestinoPedidos(grupos){
 }
 
 /* ---------- Lista de pedidos agrupados por proveedor ---------- */
-function verPedidos(){
-  const l = vivos('ped');
-  const grupos = new Map(); l.forEach((p) => { const k = nomProv(p.pr); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(p); });
-  const ks = Array.from(grupos.keys()).sort((a, b) => a.localeCompare(b));
-  const m = modal({ title: 'Pedidos a proveedores (' + l.length + ')', wide: true, body: l.length ? ks.map((k) => {
-    const ps = grupos.get(k).sort((a, b) => (a.est === 'rec') - (b.est === 'rec') || (b.ts || 0) - (a.ts || 0));
-    return '<h3 class="rgh" style="margin:10px 0 6px">' + ico3d('truck', ['#F2BC4A', '#C08510']) + h(k) + ' <span class="badge">' + ps.length + '</span></h3><div class="card" style="padding:4px 10px"><div class="list">' +
-      ps.map((p) => '<div class="li" data-id="' + h(p.id) + '"><label class="pedck" data-noab="1"><input type="checkbox" data-pk="' + h(p.id) + '"></label><div class="grow"><div class="t">' + h(p.num) + ' <span class="badge ' + EST_PED[p.est][1] + '">' + EST_PED[p.est][0] + '</span>' + (p.nom ? ' <span class="pednom">' + ic('tag') + h(p.nom) + '</span>' : '') + '</div>' +
-        '<div class="s">' + fechaTxt(p.f) + ' · ' + (p.it || []).length + ' productos · ' + numf((p.it || []).reduce((s, x) => s + (Number(x.q) || 0), 0)) + ' u.' + (p.nota ? ' · ' + h(p.nota) : '') + '</div></div>' +
-        '<div class="v">' + money(totPed(p.it, p.dp).tot) + '<div class="small muted" style="font-weight:400">total c/IVA</div></div></div>').join('') + '</div></div>';
-  }).join('') : '<div class="empty"><b>No hay pedidos a proveedores</b>Créalos desde Reportes → Stock bajo y agotados marcando lo que necesitas, o con “Nuevo pedido”.</div>',
-    foot: '<button class="btn" data-x>Cerrar</button><button class="btn danger" id="vpDel" disabled>' + ic('trash') + 'Eliminar (<span id="vpN">0</span>)</button><a class="btn c3d co" href="#rep?r=stockbajo" id="vpSb">' + ic('alert') + 'Ver stock bajo</a><button class="btn c3d cv" id="vpN">' + ic('plus') + 'Nuevo pedido</button>' });
-  m.q('#vpN').onclick = () => { m.close(); verPedido(null); };
-  m.q('#vpSb').onclick = () => m.close();
+function verPedidos(filtro){
+  // filtro: 'todos' | 'abiertos' | 'pend' | 'env' | 'rec'
+  let fEst = filtro || 'todos', fPr = '', fQ = '';
   const sel = new Set();
-  m.b.onchange = (e) => { const k = e.target.dataset.pk; if (!k) return; if (e.target.checked) sel.add(k); else sel.delete(k); m.q('#vpN').textContent = sel.size; m.q('#vpDel').disabled = !sel.size; };
-  m.q('#vpDel').onclick = async () => { if (await eliminarPedidos(Array.from(sel))) { m.close(); if (RUTA === 'compras' || RUTA === 'rep') render(); verPedidos(); } };
-  m.b.onclick = (e) => { if (e.target.closest('[data-noab]')) return; const li = e.target.closest('[data-id]'); if (li) { m.close(); verPedido(S.ped.get(li.dataset.id)); } };
+  const m = modal({ title: 'Todos los pedidos a proveedores', wide: true, cls: 'full', body:
+    '<div class="vpkpis" id="vpK"></div>' +
+    '<div class="row vpfil"><select class="in" id="vpPr"><option value="">Todos los proveedores</option></select>' +
+    '<input class="in grow" id="vpQ" type="search" placeholder="Buscar N°, nombre del pedido o producto…"></div>' +
+    '<div id="vpL"></div>',
+    foot: '<button class="btn" data-x>Cerrar</button><button class="btn danger" id="vpDel" disabled>' + ic('trash') + 'Eliminar (<span id="vpCnt">0</span>)</button><a class="btn c3d co" href="#rep?r=stockbajo" id="vpSb">' + ic('alert') + 'Ver stock bajo</a><button class="btn c3d cv" id="vpNuevo">' + ic('plus') + 'Nuevo pedido</button>' });
+  const provs = Array.from(new Set(vivos('ped').map((p) => p.pr).filter(Boolean))).sort((x, y) => nomProv(x).localeCompare(nomProv(y)));
+  m.q('#vpPr').innerHTML += provs.map((pr) => '<option value="' + h(pr) + '">' + h(nomProv(pr)) + '</option>').join('');
+  const unid = (p) => (p.it || []).reduce((t, x) => t + (Number(x.q) || 0), 0);
+  const pasaEst = (p, e) => e === 'todos' || (e === 'abiertos' ? p.est !== 'rec' : p.est === e);
+  const pintar = () => {
+    const base = vivos('ped').filter((p) => (!fPr || p.pr === fPr) && (() => { const w = norm(fQ).split(' ').filter(Boolean); if (!w.length) return true;
+      const t = norm(p.num + ' ' + (p.nom || '') + ' ' + nomProv(p.pr) + ' ' + (p.nota || '') + ' ' + (p.it || []).map((x) => x.n + ' ' + x.p).join(' ')); return w.every((x) => t.includes(x)); })());
+    const tarj = [['todos', 'Todos', 'list', '#3A3A3A'], ['abiertos', 'Por recibir', 'clock', '#7C3AED'], ['pend', 'Por enviar', 'clip', '#C98A12'], ['env', 'Enviados', 'truck', '#2563EB'], ['rec', 'Recibidos', 'check', '#1F9D55']];
+    m.q('#vpK').innerHTML = tarj.map(([k, t, icn, c]) => { const l = base.filter((p) => pasaEst(p, k)); const tot = l.reduce((s2, p) => s2 + totPed(p.it || [], p.dp).tot, 0);
+      return '<button type="button" class="vpk' + (fEst === k ? ' on' : '') + '" data-est="' + k + '" style="--c:' + c + '"><span>' + ic(icn) + t + '</span><b>' + l.length + '</b><small>' + money(tot) + '</small></button>'; }).join('');
+    const l = base.filter((p) => pasaEst(p, fEst)).sort((x, y) => (y.f || '').localeCompare(x.f || '') || (y.ts || 0) - (x.ts || 0));
+    m.q('#vpL').innerHTML = l.length ? '<table class="vptbl"><thead><tr><th class="c-ck"></th><th>N° pedido</th><th>Proveedor</th><th>Fecha</th><th class="r">Productos</th><th class="r">Unid.</th><th class="r">Total c/IVA</th><th>Estado</th></tr></thead><tbody>' +
+      l.map((p) => '<tr data-id="' + h(p.id) + '"><td class="c-ck" data-noab="1"><input type="checkbox" data-pk="' + h(p.id) + '"' + (sel.has(p.id) ? ' checked' : '') + '></td>' +
+        '<td data-l="N° pedido"><b>' + h(p.num) + '</b>' + (p.nom ? '<div><span class="pednom">' + ic('tag') + h(p.nom) + '</span></div>' : '') + '</td>' +
+        '<td data-l="Proveedor">' + h(nomProv(p.pr)) + (p.nota ? '<div class="small muted">' + h(p.nota) + '</div>' : '') + '</td>' +
+        '<td data-l="Fecha">' + fechaTxt(p.f) + '</td><td data-l="Productos" class="r">' + (p.it || []).length + '</td><td data-l="Unidades" class="r">' + numf(unid(p)) + '</td>' +
+        '<td data-l="Total c/IVA" class="r"><b>' + money(totPed(p.it || [], p.dp).tot) + '</b></td>' +
+        '<td data-l="Estado"><span class="badge ' + EST_PED[p.est][1] + '">' + EST_PED[p.est][0] + '</span></td></tr>').join('') + '</tbody></table>'
+      : '<div class="empty"><b>No hay pedidos con este filtro</b>Cambia el estado, el proveedor o la búsqueda.</div>';
+    m.q('#vpCnt').textContent = sel.size; m.q('#vpDel').disabled = !sel.size;
+  };
+  m.q('#vpK').onclick = (e) => { const b2 = e.target.closest('[data-est]'); if (!b2) return; fEst = b2.dataset.est; pintar(); };
+  m.q('#vpPr').onchange = (e) => { fPr = e.target.value; pintar(); };
+  m.q('#vpQ').oninput = (e) => { fQ = e.target.value; pintar(); };
+  m.q('#vpNuevo').onclick = () => { m.close(); verPedido(null); };
+  m.q('#vpSb').onclick = () => m.close();
+  m.q('#vpL').onchange = (e) => { const k = e.target.dataset.pk; if (!k) return; if (e.target.checked) sel.add(k); else sel.delete(k); m.q('#vpCnt').textContent = sel.size; m.q('#vpDel').disabled = !sel.size; };
+  m.q('#vpDel').onclick = async () => { if (await eliminarPedidos(Array.from(sel))) { m.close(); if (RUTA === 'compras' || RUTA === 'rep') render(); verPedidos(fEst); } };
+  m.q('#vpL').onclick = (e) => { if (e.target.closest('[data-noab]')) return; const tr = e.target.closest('[data-id]'); if (tr) { m.close(); verPedido(S.ped.get(tr.dataset.id)); } };
+  pintar();
 }
 
 /* ---------- Agregar productos a un pedido (del inventario o uno nuevo escrito a mano) ---------- */
