@@ -558,6 +558,15 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
 @media (max-width:760px){.vpkpis{grid-template-columns:repeat(2,1fr)}.vpkpis .vpk:first-child{grid-column:1/-1}.vpfil select{min-width:0;flex:1 1 100%}
   .vptbl thead{display:none}.vptbl,.vptbl tbody{display:block;border:0;background:none}.vptbl tr{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
   .vptbl td{border:0;padding:0;background:none !important}.vptbl td.c-ck{grid-row:span 3}.vptbl td::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase}.vptbl td.c-ck::before{content:''}.vptbl .r{text-align:left}}
+.epgal{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.epth{position:relative;width:74px;height:74px;border:2px solid var(--line);border-radius:10px;background:#fff;padding:0;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.epth img{width:100%;height:100%;object-fit:contain}.epth.on{border-color:#C98A12;box-shadow:0 0 0 2px rgba(201,138,18,.25)}
+.epth > span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:10px;font-weight:700;text-align:center;padding:1px 0}
+.epth.rota img{opacity:.25}.epth .epx{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:#C62828;color:#fff;font-size:11px;line-height:20px;padding:0;cursor:pointer;z-index:2}
+.epadd{flex-direction:column;border-style:dashed;color:#8A6A1E;background:#FFF8E6}.epadd svg{width:24px;height:24px;margin-bottom:12px}.epadd > span{background:#C98A12}
+.eptabs{margin:0 0 12px;display:flex}.eptabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px}.eptabs svg{width:16px;height:16px}
+.eptab textarea{min-height:150px;resize:vertical;font-size:15px;line-height:1.45}
+.esptbl{width:100%;border-collapse:collapse;margin-top:4px;font-size:13.5px}.esptbl td{border:1px solid var(--line);padding:5px 8px;background:var(--surface)}.esptbl td:first-child{font-weight:700;width:38%;color:var(--text)}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -616,7 +625,7 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-08a';
+const APP_VER = '2026-12-11a';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -748,7 +757,10 @@ const ic = (n, cls) => '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fil
 const FOTO_BASE = 'https://catalogo-mass.vercel.app/fotos/';
 let FOTOS = new Set(ls.get('fotos', []));
 let FOTOS_VER = ls.get('fotosVer', '');
+let CATX = ls.get('catX', {}), CATD = ls.get('catD', {});
 function usarListaFotos(d, origen){
+  if (d && d.x) { CATX = d.x; ls.set('catX', CATX); }
+  if (d && d.d) { CATD = d.d; ls.set('catD', CATD); }
   const f = (d && d.f) || []; if (!f.length) return 0;
   FOTOS = new Set(f.map(String)); FOTOS_VER = String(d.fecha || '') + '-' + f.length;
   ls.set('fotos', f); ls.set('fotosVer', FOTOS_VER); ls.set('fotosInfo', { n: f.length, fecha: d.fecha || '', origen, ts: Date.now() });
@@ -2622,10 +2634,20 @@ function editarProducto(p, pre, onDone){
     (!nuevo ? '<div class="fotobox" style="margin-bottom:12px"><div id="epFoto">' + thumb(p, 'big') + '</div>' +
       (ed || puede('inv') ? '<div class="row" style="margin-top:8px"><label class="btn sm pri">' + ic('cam') + 'Tomar o elegir foto<input type="file" id="epFile" accept="image/*" hidden></label>' +
         (fotoPropia(p.id) ? '<button class="btn sm danger" id="epFotoX" type="button">' + ic('trash') + 'Quitar foto</button>' : '') +
-        '<span class="small muted">' + (fotoPropia(p.id) ? 'Foto subida en el POS' : (fotoUrl(p.id) ? 'Foto del Catálogo MASS' : 'Sin foto')) + '</span></div>' : '') + '</div>' : '') +
+        '<span class="small muted">' + (fotoPropia(p.id) ? 'Foto subida en el POS' : (fotoUrl(p.id) ? 'Foto del Catálogo MASS' : 'Sin foto')) + '</span></div>' : '') +
+      '<div class="epgal" id="epGal">' + (fotoUrl(p.id) ? '<button type="button" class="epth on" data-g="1"><img src="' + h(fotoUrl(p.id)) + '" alt=""><span>Principal</span></button>' : '') +
+        extrasDe(p).map((n) => '<div class="epth" data-g="' + n + '"><img src="' + h(urlExtra(p.id, n)) + '" alt="" onerror="this.parentNode.classList.add(\'rota\')">' + (ed || puede('inv') ? '<button type="button" class="epx" data-gx="' + n + '" title="Quitar esta foto">✕</button>' : '') + '<span>Foto ' + n + '</span></div>').join('') +
+        (ed || puede('inv') ? '<label class="epth epadd" title="Agregar más fotos (puedes elegir varias)">' + ic('plus') + '<span>Más fotos</span><input type="file" id="epMas" accept="image/*" multiple hidden></label>' : '') + '</div>' +
+      '</div>' : '') +
     (nuevo ? '' : '<div class="kpis" style="margin-bottom:14px"><div class="kpi gold"><span>Stock actual</span><b>' + numf(s) + '</b><small>' + h(p.un || 'UND') + '</small></div>' +
       '<div class="kpi"><span>Valor a costo</span><b>' + money(s * (Number(p.co) || 0)) + '</b></div><div class="kpi"><span>Margen</span><b id="epMg">—</b></div>' +
       '<button type="button" class="kpi etqkpi" id="epEtqV" title="Así se imprimirá la etiqueta (toca para imprimirla)"><span>' + ic('barcode') + 'Etiqueta</span><div class="etqmini"></div><small class="etqav"></small></button></div>') +
+    '<div class="seg eptabs" id="epTabs"><button type="button" data-t="dat" class="on">' + ic('box') + 'Datos</button><button type="button" data-t="desc">' + ic('doc') + 'Descripción</button><button type="button" data-t="esp">' + ic('list') + 'Especificaciones</button></div>' +
+    '<div class="eptab hide" data-tab="desc"><label class="f">Descripción para el Catálogo MASS<textarea class="in" id="epDesc" rows="7" maxlength="1500" placeholder="Ej.: Hidrolavadora eléctrica ideal para lavar autos, patios y fachadas. Incluye 3 boquillas…"' + ro + '>' + h(descDe(p)[0]) + '</textarea></label>' +
+      '<p class="small muted" style="margin:4px 0 0">Es el texto que ven los clientes en la pestaña <b>Descripción</b> del catálogo.</p></div>' +
+    '<div class="eptab hide" data-tab="esp"><label class="f">Especificaciones <span class="small muted" style="font-weight:500">(una por línea, así: Potencia: 1800 W)</span><textarea class="in" id="epEsp" rows="8" maxlength="1500" placeholder="Marca: Paolo&#10;Potencia: 1800 W&#10;Presión máx.: 1800 PSI&#10;Incluye: 3 boquillas"' + ro + '>' + h(descDe(p)[1]) + '</textarea></label>' +
+      '<div class="small muted" id="epEspV" style="margin-top:6px"></div></div>' +
+    '<div class="eptab" data-tab="dat">' +
     '<datalist id="dlCat">' + categorias().map((c) => '<option value="' + h(c) + '">').join('') + '</datalist>' +
     '<div class="grid2"><label class="f">Código interno (Anfibus)<input class="in" id="epId" value="' + h(p.id) + '"' + (nuevo ? '' : ' disabled') + ' placeholder="Ej.: 11103"></label>' +
     '<label class="f">Código de barras<div class="row" style="flex-wrap:nowrap"><input class="in grow" id="epB" value="' + h(p.b || p.id || '') + '" placeholder="Igual al código interno" title="Si está vacío, se usa el código interno (el que va en las etiquetas)"' + (ed || puede('inv') ? '' : ' disabled') + '>' + (ed || puede('inv') ? '<button class="btn icon" id="epScan" type="button">' + ic('scan') + '</button>' : '') + '</div></label></div>' +
@@ -2638,7 +2660,7 @@ function editarProducto(p, pre, onDone){
     '<label class="f">IVA %' + campoIva('in', 'id="epIva"' + ro, p.iva == null ? cfg().iva : p.iva) + '</label>' +
     '<label class="f">Stock mínimo<input class="in" id="epMi" inputmode="decimal" value="' + (Number(p.mi) || '') + '"' + ro + '></label>' +
     (nuevo && puede('inv') ? '<label class="f">Stock inicial<input class="in" id="epSt" inputmode="decimal" placeholder="0"></label>' : '') + '</div>' +
-    (p.b2 ? '<p class="small muted">Otros códigos de barras: ' + h(p.b2) + '</p>' : ''),
+    (p.b2 ? '<p class="small muted">Otros códigos de barras: ' + h(p.b2) + '</p>' : '') + '</div>',
     foot: '<button class="btn" data-x>Cerrar</button>' + (!nuevo ? '<button class="btn" id="epKx">' + ic('doc') + 'Kárdex</button>' : '') +
       (!nuevo && puede('inv') ? '<button class="btn" id="epAj">' + ic('box') + 'Ajustar stock</button>' : '') +
       (!nuevo && esAdmin() ? '<button class="btn danger" id="epDel">' + ic('trash') + 'Eliminar</button>' : '') +
@@ -2663,6 +2685,34 @@ function editarProducto(p, pre, onDone){
     try { await guardarFotoProducto(p.id, f); m.close(); if (RUTA === 'inv') render(); editarProducto(S.prod.get(p.id)); toast('Foto guardada. Se verá en todos los equipos.'); }
     catch (err) { toast(err.message, true); }
   };
+  // pestañas Datos / Descripción / Especificaciones
+  m.q('#epTabs').onclick = (e) => { const b2 = e.target.closest('[data-t]'); if (!b2) return; qsa('#epTabs button', m.el).forEach((x) => x.classList.toggle('on', x === b2)); qsa('.eptab', m.el).forEach((t) => t.classList.toggle('hide', t.dataset.tab !== b2.dataset.t)); };
+  const vistaEsp = () => { const v = m.q('#epEspV'); const l = m.q('#epEsp').value.split('\n').map((x) => x.trim()).filter(Boolean);
+    v.innerHTML = l.length ? '<b>Así se verá en el catálogo:</b><table class="esptbl">' + l.map((x) => { const i = x.indexOf(':'); return '<tr><td>' + h(i > 0 ? x.slice(0, i).trim() : '') + '</td><td>' + h(i > 0 ? x.slice(i + 1).trim() : x) + '</td></tr>'; }).join('') + '</table>' : ''; };
+  m.q('#epEsp').addEventListener('input', vistaEsp); vistaEsp();
+  // galería: ver, agregar y quitar fotos adicionales
+  const guardarDescEsp = (rec) => { const d0 = m.q('#epDesc').value.trim(), e0 = m.q('#epEsp').value.replace(/\n{2,}/g, '\n').trim(); const [d1, e1] = descDe(p);
+    if (rec.dd || d0 !== d1 || e0 !== e1) { rec.desc = d0; rec.esp = e0; rec.dd = 1; } };
+  if (m.q('#epGal')) m.q('#epGal').onclick = async (e) => {
+    const x = e.target.closest('[data-gx]');
+    if (x) { const n = Number(x.dataset.gx); if (!(await confirmar('¿Quitar la foto ' + n + ' de este producto?', 'Quitar', true))) return;
+      const pr = Object.assign({}, S.prod.get(p.id) || p); pr.fx = extrasDe(pr).filter((k) => k !== n); delete pr._h; await put('prod', pr);
+      if (fotoPropia(p.id + '_' + n)) await put('foto', { id: p.id + '_' + n, d: '', _d: 1 });
+      m.close(); editarProducto(S.prod.get(p.id)); toast('Foto quitada. Publica en el Catálogo MASS para que se quite allá también.'); return; }
+    const t = e.target.closest('[data-g]'); if (!t || t.classList.contains('epadd')) return;
+    const img = t.querySelector('img'); const big = m.q('#epFoto img'); if (img && big) big.src = img.src;
+    qsa('#epGal [data-g]', m.el).forEach((y) => y.classList.toggle('on', y === t));
+  };
+  if (m.q('#epMas')) m.q('#epMas').onchange = async (e) => {
+    const fs = Array.from(e.target.files || []); if (!fs.length) return;
+    try {
+      const pr = Object.assign({}, S.prod.get(p.id) || p); let lista = extrasDe(pr); let ok = 0;
+      if (!fotoUrl(p.id)) { await guardarFotoProducto(p.id, fs.shift()); ok++; }
+      for (const f of fs) { const n = Math.max(1, ...lista) + 1; await guardarFotoProducto(p.id + '_' + n, f); lista = lista.concat(n); ok++; }
+      pr.fx = lista; delete pr._h; await put('prod', pr);
+      m.close(); if (RUTA === 'inv') render(); editarProducto(S.prod.get(p.id)); toast(ok + (ok === 1 ? ' foto agregada' : ' fotos agregadas') + '. Publica en el Catálogo MASS para que la vean los clientes.');
+    } catch (err) { toast(err.message, true); }
+  };
   if (m.q('#epFotoX')) m.q('#epFotoX').onclick = async () => { await put('foto', { id: p.id, d: '', _d: 1 }); m.close(); if (RUTA === 'inv') render(); editarProducto(S.prod.get(p.id)); toast('Foto quitada'); };
   if (m.q('#epKx')) m.q('#epKx').onclick = () => kardex(p);
   if (m.q('#epAj')) m.q('#epAj').onclick = () => { m.close(); ajustarStock(p); };
@@ -2676,6 +2726,7 @@ function editarProducto(p, pre, onDone){
     const n = m.q('#epN').value.trim(); if (!n) return toast('Escribe el nombre.', true);
     const rec = Object.assign({}, nuevo ? {} : p, { id, b, n, m: m.q('#epM').value.trim(), c: m.q('#epC').value.trim(), un: m.q('#epU').value.trim() || 'UND',
       co: parseFloat(m.q('#epCo').value) || 0, pv: parseFloat(m.q('#epPv').value) || 0, iva: Math.max(0, parseFloat(String(m.q('#epIva').value).replace(',', '.')) || 0), mi: parseFloat(m.q('#epMi').value) || 0, _d: 0 });
+    guardarDescEsp(rec);
     delete rec._h; await put('prod', rec);
     const st = m.q('#epSt') ? parseFloat(m.q('#epSt').value) : 0;
     if (st) await put('mov', { id: uid('mv'), p: id, q: st, tp: 'ini', mot: 'Stock inicial', f: hoyISO(), ts: Date.now(), v: USR.id });
@@ -3974,6 +4025,10 @@ async function guardarFotoProducto(id, file){
   const pend = new Set(ls.get('fotosPub', [])); pend.add(String(id)); ls.set('fotosPub', Array.from(pend));
 }
 const tieneFoto = (id) => FOTOS.has(String(id)) || !!fotoPropia(id);
+/** Fotos adicionales de un producto (números 2, 3, 4…; archivos fotos/<código>_<n>.jpg como en el Catálogo MASS) */
+const extrasDe = (p) => (p && Array.isArray(p.fx) ? p.fx : (CATX[String(p && p.id)] || [])).map(Number).filter((n) => n > 1);
+const urlExtra = (id, n) => fotoPropia(id + '_' + n) || FOTO_BASE + encodeURIComponent(id + '_' + n) + '.jpg' + (FOTOS_VER ? '?v=' + encodeURIComponent(FOTOS_VER) : '');
+const descDe = (p) => (p && p.dd ? [p.desc || '', p.esp || ''] : (CATD[String(p && p.id)] || ['', '']));
 
 /** Fotos rápidas: recorre los productos sin foto; pegas la imagen (Ctrl + V) y pasa al siguiente */
 function fotosRapidas(){
@@ -4080,18 +4135,27 @@ async function publicarCatalogo(intento){
     const cambiaCat = ps.filter((x) => { const v = viejo[String(x.id)]; return v && (catViejas[v[4]] || 'Otros') !== catDe(x); }).length;
     const conFotoCat = new Set((actual.f || []).map(String));
     const pend = new Set(ls.get('fotosPub', []).map(String));
-    const subir = ps.map((x) => String(x.id)).filter((id) => !/[\/\\?#]/.test(id) && id === id.trim() && !/^\.+$/.test(id) && fotoPropia(id) && (pend.has(id) || !conFotoCat.has(id)));
-    const fotos = Array.from(new Set([...Array.from(conFotoCat).filter((c) => ids.has(c)), ...subir])).sort();
     const filtra = (o) => { const r = {}; Object.keys(o || {}).forEach((k) => { if (ids.has(k)) r[k] = o[k]; }); return r; };
+    const idOk = (id) => !/[\/\\?#]/.test(id) && id === id.trim() && !/^\.+$/.test(id);
+    const subir = ps.map((x) => String(x.id)).filter((id) => idOk(id) && fotoPropia(id) && (pend.has(id) || !conFotoCat.has(id)));
+    // fotos adicionales (código_n) subidas en el POS
+    const xCat = actual.x || {}; const subirX = [];
+    ps.forEach((x) => { const id = String(x.id); if (!idOk(id)) return; extrasDe(x).forEach((n) => { const k = id + '_' + n; if (fotoPropia(k) && (pend.has(k) || !(xCat[id] || []).map(Number).includes(n))) subirX.push(k); }); });
+    const xNuevo = filtra(actual.x); ps.forEach((x) => { if (Array.isArray(x.fx)) { const id = String(x.id); const l = extrasDe(x); if (l.length) xNuevo[id] = l; else delete xNuevo[id]; } });
+    const dNuevo = filtra(actual.d); let nDesc = 0;
+    ps.forEach((x) => { if (!x.dd) return; const id = String(x.id); const v = [x.desc || '', x.esp || ''];
+      if (JSON.stringify((actual.d || {})[id] || ['', '']) !== JSON.stringify(v)) nDesc++; if (v[0] || v[1]) dNuevo[id] = v; else delete dNuevo[id]; });
+    const fotos = Array.from(new Set([...Array.from(conFotoCat).filter((c) => ids.has(c)), ...subir])).sort();
     msg('<div class="stack">' +
       '<div class="note"><b>' + ps.length + '</b> productos en el POS · el catálogo publicado tiene <b>' + Object.keys(viejo).length + '</b>.</div>' +
       '<ul style="margin:0;padding-left:20px;line-height:1.7">' +
         '<li><b>' + nuevos + '</b> productos nuevos</li>' +
         '<li><b>' + cambiaPrecio + '</b> cambian de precio · <b>' + cambiaCat + '</b> cambian de categoría' + (cambiaCat ? ' <span class="small">(ej.: ' + h(ps.filter((x) => { const v = viejo[String(x.id)]; return v && (catViejas[v[4]] || 'Otros') !== catDe(x); }).slice(0, 4).map((x) => x.n.slice(0, 28) + ': ' + (catViejas[viejo[String(x.id)][4]] || 'Otros') + ' → ' + catDe(x)).join(' · ')) + ')</span>' : '') + '</li>' +
-        '<li><b>' + subir.length + '</b> fotos nuevas o cambiadas para subir</li>' +
+        '<li><b>' + subir.length + '</b> fotos principales y <b>' + subirX.length + '</b> fotos adicionales nuevas o cambiadas para subir</li>' +
+        '<li><b>' + nDesc + '</b> productos con descripción o especificaciones nuevas o cambiadas</li>' +
         '<li><b>' + quitados.length + '</b> productos salen del catálogo (ya no están en el POS)' + (quitados.length ? ': <span class="small">' + h(quitados.slice(0, 12).map(nomQ).join(' · ')) + (quitados.length > 12 ? ' …' : '') + '</span>' : '') + '</li>' +
       '</ul>' +
-      '<p class="small muted" style="margin:0">Se conservan las descripciones, especificaciones, cuentas para transferir y textos de la empresa del catálogo. El stock que ven los clientes sigue saliendo en vivo del POS.</p>' +
+      '<p class="small muted" style="margin:0">Las descripciones y especificaciones que no editaste en el POS se conservan como están en el catálogo, igual que las cuentas para transferir y los textos de la empresa. El stock que ven los clientes sigue saliendo en vivo del POS.</p>' +
       '<div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" data-x>Cancelar</button><button class="btn pri" id="pcOk">' + ic('upload') + 'Publicar ahora</button></div></div>');
     await new Promise((res) => { m.q('#pcOk').onclick = res; });
     // si el catálogo se publicó desde otro lado mientras revisabas (app Catálogo MASS u otra PC), se vuelve a revisar con lo más nuevo
@@ -4099,8 +4163,8 @@ async function publicarCatalogo(intento){
     const ref2 = await (await gh('/git/ref/heads/' + rama + '?t=' + Date.now())).json();
     if (ref2.object.sha !== base) return reRevisar();
     const tree = []; let k = 0;
-    for (const id of subir) {
-      msg('<p>Subiendo fotos… <b>' + (++k) + '</b> de ' + subir.length + '</p>');
+    for (const id of subir.concat(subirX)) {
+      msg('<p>Subiendo fotos… <b>' + (++k) + '</b> de ' + (subir.length + subirX.length) + '</p>');
       let blob = null; try { blob = await fotoHQ.get(id); } catch (e) {}
       const b64 = blob ? await aBase64(blob) : String(fotoPropia(id) || '').split(',')[1];
       if (!b64) continue;
@@ -4108,16 +4172,16 @@ async function publicarCatalogo(intento){
       tree.push({ path: 'fotos/' + id + '.jpg', mode: '100644', type: 'blob', sha: bl.sha });
     }
     msg('<p>Publicando el catálogo…</p>');
-    const nuevo = Object.assign({}, actual, { c: cats, p: prods, d: filtra(actual.d), x: filtra(actual.x), f: fotos, fecha: hoyISO(), ts: Date.now(), pub: 'POS MASS MF' });
+    const nuevo = Object.assign({}, actual, { c: cats, p: prods, d: dNuevo, x: xNuevo, f: fotos, fecha: hoyISO(), ts: Date.now(), pub: 'POS MASS MF' });
     tree.push({ path: 'catalogo.json', mode: '100644', type: 'blob', content: JSON.stringify(nuevo) });
     const t = await (await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: com.tree.sha, tree }) })).json();
-    const c = await (await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message: 'Publicado desde POS MASS MF: ' + ps.length + ' productos' + (subir.length ? ', ' + subir.length + ' fotos' : ''), tree: t.sha, parents: [base] }) })).json();
+    const c = await (await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message: 'Publicado desde POS MASS MF: ' + ps.length + ' productos' + (subir.length + subirX.length ? ', ' + (subir.length + subirX.length) + ' fotos' : '') + (nDesc ? ', ' + nDesc + ' descripciones' : ''), tree: t.sha, parents: [base] }) })).json();
     try { await gh('/git/refs/heads/' + rama, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) }); }
     catch (e) { if (e.status === 422) return reRevisar(); throw e; }
-    ls.set('fotosPub', Array.from(pend).filter((id) => !subir.includes(id)));
+    ls.set('fotosPub', Array.from(pend).filter((id) => !subir.includes(id) && !subirX.includes(id)));
     usarListaFotos(nuevo, 'publicado desde el POS');
     ls.set('ultPubCat', Date.now());
-    msg('<div class="note ok"><b>✓ Catálogo publicado.</b> ' + ps.length + ' productos' + (subir.length ? ' y ' + subir.length + ' fotos' : '') + '. En 1 o 2 minutos el Catálogo MASS se actualiza solo.</div>' +
+    msg('<div class="note ok"><b>✓ Catálogo publicado.</b> ' + ps.length + ' productos' + (subir.length + subirX.length ? ' y ' + (subir.length + subirX.length) + ' fotos' : '') + (nDesc ? ', ' + nDesc + ' descripciones' : '') + '. En 1 o 2 minutos el Catálogo MASS se actualiza solo.</div>' +
       '<div class="row" style="justify-content:flex-end"><button class="btn pri" data-x>Listo</button></div>');
   } catch (e) {
     msg('<div class="note warn"><b>No se pudo publicar.</b> ' + h(e.message || 'Error de conexión') + '</div><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" id="pcLl">Cambiar la llave de GitHub</button><button class="btn pri" data-x>Cerrar</button></div>');
