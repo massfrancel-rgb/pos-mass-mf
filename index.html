@@ -568,6 +568,17 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
 .eptab textarea{min-height:150px;resize:vertical;font-size:15px;line-height:1.45}
 .esptbl{width:100%;border-collapse:collapse;margin-top:4px;font-size:13.5px}.esptbl td{border:1px solid var(--line);padding:5px 8px;background:var(--surface)}.esptbl td:first-child{font-weight:700;width:38%;color:var(--text)}
 .frzona{border:2.5px dashed #c99a2e;border-radius:14px;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;background:#fbf6e9}.frzona.sobre{background:#f3e3b5}
+.acbox{position:fixed;z-index:300;background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);overflow:auto;padding:4px}
+.acrow{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px}
+.acrow:nth-child(odd){background:rgba(0,0,0,.025)}.acrow.on,.acrow:hover{background:#FFF1D6}
+.acrow .ac-cod{font-weight:800;color:#B07A12;min-width:54px}.acrow .ac-n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acrow .ac-co{font-weight:800;color:#1F3A93}.acrow .ac-pv{color:var(--muted);font-size:12px}
+.ctgrid{display:grid;grid-template-columns:1.3fr 1.3fr .8fr;gap:10px}
+.cttbl td{vertical-align:top}.cttbl tr.off td{opacity:.45}.cttbl .ctn{width:86px;text-align:right;min-height:36px;padding:6px 8px}
+.ctprod{border-left:4px solid #1F9D55;padding-left:8px}.ctprod.gold{border-color:#D9A21B}.ctprod.warn{border-color:#E5484D}.ctprod.info{border-color:#2563EB}
+.ctpn{font-size:13px;margin-top:3px}.ctprod .in{min-height:34px;padding:6px 8px;font-size:13px}
+.ctres{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+@media (max-width:760px){.ctgrid{grid-template-columns:1fr}.acrow{grid-template-columns:auto 1fr auto}.acrow .ac-pv,.acrow .ac-co{display:none}}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -626,10 +637,12 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-11b';
+const APP_VER = '2026-12-12a';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+  pdfjs: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  pdfjsW: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
   qr: 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
   qr2: 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js',
   exceljs: 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'
@@ -3159,14 +3172,14 @@ const nomProv = (id) => (S.prov.get(id) || {}).nombre || '—';
 
 function pgCompras(){
   const v = $('view');
-  v.innerHTML = '<div class="pagehead"><h2>Compras</h2><a class="btn sm c3d ca" href="#proveedores">' + ic('truck') + 'Proveedores</a><button class="btn sm c3d co" id="coBor">' + ic('clip') + 'Borradores <span class="nbadge" id="coBorN"></span></button><button class="btn sm c3d cp" id="coPed">' + ic('list') + 'Pedidos a proveedores <span class="nbadge" id="coPedN"></span></button><button class="btn sm c3d cd" id="coPedT">' + ic('list') + 'Todos los pedidos</button><button class="btn sm c3d cv" id="coNueva">' + ic('plus') + 'Nueva compra</button></div>' +
+  v.innerHTML = '<div class="pagehead"><h2>Compras</h2><a class="btn sm c3d ca" href="#proveedores">' + ic('truck') + 'Proveedores</a><button class="btn sm c3d co" id="coBor">' + ic('clip') + 'Borradores <span class="nbadge" id="coBorN"></span></button><button class="btn sm c3d cp" id="coPed">' + ic('list') + 'Pedidos a proveedores <span class="nbadge" id="coPedN"></span></button><button class="btn sm c3d cd" id="coPedT">' + ic('list') + 'Todos los pedidos</button><button class="btn sm c3d cr" id="coCot" title="Sube el PDF de la cotización del proveedor y conviértelo en pedido o compra">' + ic('upload') + 'Cotización PDF</button><button class="btn sm c3d cv" id="coNueva">' + ic('plus') + 'Nueva compra</button></div>' +
     '<div class="stack"><div id="coPer"></div><div class="row"><select class="in" id="coProv" style="flex:1 1 200px;width:auto"><option value="">Todos los proveedores</option>' +
     vivos('prov').sort((a, b) => a.nombre.localeCompare(b.nombre)).map((p) => '<option value="' + h(p.id) + '">' + h(p.nombre) + '</option>').join('') + '</select><input class="in" id="coQ" type="search" placeholder="Buscar N° o producto" style="flex:1 1 200px"></div>' +
     '<div id="coPendPed"></div><div class="small muted" id="coRes"></div><div class="card" style="padding:4px 10px"><div class="list" id="coList"></div></div></div>';
   $('coNueva').onclick = () => editarCompra(null);
   migrarBorradorLocal();
   $('coBor').onclick = verBorradores;
-  $('coPed').onclick = () => verPedidos('abiertos'); $('coPedT').onclick = () => verPedidos('todos');
+  $('coPed').onclick = () => verPedidos('abiertos'); $('coPedT').onclick = () => verPedidos('todos'); $('coCot').onclick = () => cotizacionPDF();
   const np = vivos('ped').filter((p) => p.est !== 'rec').length; $('coPedN').textContent = np; $('coPedN').style.display = np ? '' : 'none';
   pintarPedidosPendientes($('coPendPed'));
   const nb = borradores().length; $('coBorN').textContent = nb; $('coBorN').style.display = nb ? '' : 'none';
@@ -5395,7 +5408,7 @@ function verPedidos(filtro){
     '<div class="row vpfil"><select class="in" id="vpPr"><option value="">Todos los proveedores</option></select>' +
     '<input class="in grow" id="vpQ" type="search" placeholder="Buscar N°, nombre del pedido o producto…"></div>' +
     '<div id="vpL"></div>',
-    foot: '<button class="btn" data-x>Cerrar</button><button class="btn danger" id="vpDel" disabled>' + ic('trash') + 'Eliminar (<span id="vpCnt">0</span>)</button><a class="btn c3d co" href="#rep?r=stockbajo" id="vpSb">' + ic('alert') + 'Ver stock bajo</a><button class="btn c3d cv" id="vpNuevo">' + ic('plus') + 'Nuevo pedido</button>' });
+    foot: '<button class="btn" data-x>Cerrar</button><button class="btn danger" id="vpDel" disabled>' + ic('trash') + 'Eliminar (<span id="vpCnt">0</span>)</button><a class="btn c3d co" href="#rep?r=stockbajo" id="vpSb">' + ic('alert') + 'Ver stock bajo</a><button class="btn c3d cr" id="vpCot">' + ic('upload') + 'Cotización PDF</button><button class="btn c3d cv" id="vpNuevo">' + ic('plus') + 'Nuevo pedido</button>' });
   const provs = Array.from(new Set(vivos('ped').map((p) => p.pr).filter(Boolean))).sort((x, y) => nomProv(x).localeCompare(nomProv(y)));
   m.q('#vpPr').innerHTML += provs.map((pr) => '<option value="' + h(pr) + '">' + h(nomProv(pr)) + '</option>').join('');
   const unid = (p) => (p.it || []).reduce((t, x) => t + (Number(x.q) || 0), 0);
@@ -5421,10 +5434,180 @@ function verPedidos(filtro){
   m.q('#vpPr').onchange = (e) => { fPr = e.target.value; pintar(); };
   m.q('#vpQ').oninput = (e) => { fQ = e.target.value; pintar(); };
   m.q('#vpNuevo').onclick = () => { m.close(); verPedido(null); };
+  if (m.q('#vpCot')) m.q('#vpCot').onclick = () => { m.close(); cotizacionPDF(); };
   m.q('#vpSb').onclick = () => m.close();
   m.q('#vpL').onchange = (e) => { const k = e.target.dataset.pk; if (!k) return; if (e.target.checked) sel.add(k); else sel.delete(k); m.q('#vpCnt').textContent = sel.size; m.q('#vpDel').disabled = !sel.size; };
   m.q('#vpDel').onclick = async () => { if (await eliminarPedidos(Array.from(sel))) { m.close(); if (RUTA === 'compras' || RUTA === 'rep') render(); verPedidos(fEst); } };
   m.q('#vpL').onclick = (e) => { if (e.target.closest('[data-noab]')) return; const tr = e.target.closest('[data-id]'); if (tr) { m.close(); verPedido(S.ped.get(tr.dataset.id)); } };
+  pintar();
+}
+
+/* ---------- Cotización PDF del proveedor → pedido o compra ---------- */
+function autoProd(inp, onPick){
+  let box = null, lista = [], sel = 0;
+  const cerrar = () => { if (box) { box.remove(); box = null; } };
+  const elegir = (p) => { cerrar(); onPick(p); };
+  const pintar = () => {
+    if (!lista.length) { cerrar(); return; }
+    if (!box) { box = document.createElement('div'); box.className = 'acbox'; document.body.appendChild(box);
+      box.addEventListener('mousedown', (e) => { const r = e.target.closest('[data-j]'); if (!r) return; e.preventDefault(); elegir(lista[+r.dataset.j]); }); }
+    const rc = inp.getBoundingClientRect(); const ancho = Math.min(window.innerWidth - 16, Math.max(rc.width, 560));
+    box.style.left = Math.max(8, Math.min(rc.left, window.innerWidth - ancho - 8)) + 'px'; box.style.width = ancho + 'px';
+    const abajo = window.innerHeight - rc.bottom; const arriba = abajo < 240 && rc.top > abajo;
+    box.style.top = arriba ? '' : (rc.bottom + 4) + 'px'; box.style.bottom = arriba ? (window.innerHeight - rc.top + 4) + 'px' : '';
+    box.style.maxHeight = Math.max(160, Math.min(340, (arriba ? rc.top : abajo) - 16)) + 'px';
+    box.innerHTML = lista.map((p, j) => '<div class="acrow' + (j === sel ? ' on' : '') + '" data-j="' + j + '"><span class="ac-cod">' + h(p.id) + '</span><span class="ac-n">' + h(p.n) + '</span>' + chipStock(p) +
+      '<span class="ac-co">' + (Number(p.co) ? money(p.co) : '—') + '</span><span class="ac-pv">PVP ' + money(p.pv || 0) + '</span></div>').join('');
+    const on = box.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  };
+  inp.addEventListener('input', () => { const q = inp.value.trim(); if (!q) { lista = []; cerrar(); return; } lista = buscarProductos(q, 25); sel = 0; pintar(); });
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); if (box && lista[sel]) return elegir(lista[sel]); const ex = porCodigo(inp.value); if (ex) elegir(ex); return; }
+    if (!box) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(lista.length - 1, sel + 1); pintar(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); pintar(); }
+    else if (e.key === 'Escape') { e.preventDefault(); cerrar(); }
+  });
+  inp.addEventListener('blur', () => setTimeout(cerrar, 150));
+}
+/** Lee un PDF con texto y devuelve sus líneas; cada línea = lista de celdas (textos separados por espacio) */
+async function lineasPDF(file){
+  if (!window.pdfjsLib) await cargarScript(LIB.pdfjs);
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = LIB.pdfjsW;
+  const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const out = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const tc = await (await doc.getPage(n)).getTextContent();
+    const its = tc.items.filter((t) => t.str && t.str.trim()).map((t) => ({ s: t.str.trim(), x: t.transform[4], y: t.transform[5] }));
+    const ls2 = []; its.sort((a, b) => b.y - a.y || a.x - b.x).forEach((t) => { let l = ls2.find((q) => Math.abs(q.y - t.y) <= 2.5); if (!l) { l = { y: t.y, it: [] }; ls2.push(l); } l.it.push(t); });
+    ls2.sort((a, b) => b.y - a.y).forEach((l) => out.push(l.it.sort((a, b) => a.x - b.x).map((t) => t.s)));
+  }
+  return out;
+}
+const numPDF = (t) => { const v = String(t).replace(/[$\s]/g, ''); if (!/^-?\d{1,3}(,\d{3})*(\.\d+)?$|^-?\d+([.,]\d+)?$/.test(v)) return null; return parseFloat(/,\d{3}(\.|$)/.test(v) ? v.replace(/,/g, '') : v.replace(',', '.')); };
+/** Interpreta una cotización: proveedor, número, fecha, condiciones y las filas de productos */
+function leerCotizacion(lineas){
+  const R = { filas: [], meta: {}, totPDF: null };
+  const txt = lineas.map((l) => l.join(' ')).join('\n');
+  lineas.forEach((l) => l.forEach((c, k) => { if (/:$/.test(c) && l[k + 1]) R.meta[norm(c.replace(/[:#]/g, '')).trim()] = l[k + 1]; }));
+  R.num = R.meta['cotizacion'] || R.meta['cotizacion no'] || R.meta['no cotizacion'] || R.meta['proforma'] || ((txt.match(/(?:cotizaci[oó]n|proforma)\s*(?:n[°ºo.]*)?\s*[:#]?\s*([A-Z0-9-]{3,})/i) || [])[1]) || '';
+  R.fpago = [R.meta['forma de pago'], R.meta['terminos de pago']].filter(Boolean).join(' · ');
+  const nt = norm(txt);
+  R.pr = (vivos('prov').map((v) => { const w = norm(v.nombre || '').split(' ').filter((x) => x.length > 2); const w2 = norm(v.rs || '').split(' ').filter((x) => x.length > 2);
+    const sc = Math.max(w.length && w.every((x) => nt.includes(x)) ? w.join('').length : 0, w2.length && w2.every((x) => nt.includes(x)) ? w2.join('').length : 0); return [v.id, sc]; })
+    .filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1])[0] || [])[0] || '';
+  let ult = null, enTabla = false;
+  lineas.forEach((l) => {
+    const nums = []; let k = l.length - 1;
+    while (k >= 0 && numPDF(l[k]) != null) { nums.unshift(numPDF(l[k])); k--; }
+    const texto = l.slice(0, k + 1).join(' ').trim();
+    if (/^(sub\s*total|subtotal|impuestos?|iva|total|descuento)\b/i.test(texto)) { if (/^total$/i.test(texto) && nums.length) R.totPDF = nums[nums.length - 1]; ult = null; return; }
+    if (/^(producto|descripci[oó]n|c[oó]digo|art[ií]culo)\b/i.test(texto) && /cant/i.test(l.join(' '))) { enTabla = true; ult = null; return; }
+    let f = null;
+    if (texto && nums.length >= 3) {
+      const ok = (q, pu, st) => q > 0 && pu >= 0 && Math.abs(q * pu - st) <= Math.max(0.03, st * 0.02);
+      if (nums.length >= 5 && ok(nums[nums.length - 5], nums[nums.length - 4], nums[nums.length - 3])) { const [q, pu, st, im] = nums.slice(-5); f = { q, pu, st, iva: st ? Math.round(im / st * 100) : 0 }; }
+      else if (nums.length >= 4 && ok(nums[nums.length - 4], nums[nums.length - 3], nums[nums.length - 2])) { const [q, pu, st, tt] = nums.slice(-4); f = { q, pu, st, iva: st ? Math.round((tt / st - 1) * 100) : 0 }; }
+      else if (ok(nums[nums.length - 3], nums[nums.length - 2], nums[nums.length - 1])) { const [q, pu, st] = nums.slice(-3); f = { q, pu, st, iva: null }; }
+    }
+    if (f) {
+      [0, 5, 8, 12, 15].forEach((t) => { if (f.iva != null && Math.abs(f.iva - t) <= 1) f.iva = t; }); if (f.iva == null || f.iva < 0 || f.iva > 30) f.iva = cfg().iva;
+      let cod = '', desc = texto; const mm = texto.match(/^([A-Z0-9][A-Z0-9.\-\/]{1,24})\s+-\s+(.+)$/i); if (mm) { cod = mm[1]; desc = mm[2]; }
+      ult = Object.assign(f, { cod, desc, ref: '' }); R.filas.push(ult); enTabla = true; return;
+    }
+    if (ult && enTabla && texto && !nums.length && texto.length < 60) ult.ref = (ult.ref + ' ' + texto).trim(); else ult = null;
+  });
+  R.filas.forEach((f) => { const full = (f.desc + ' ' + f.ref).trim(); f.ref2 = (full.match(/\(([^)]*)\)?\s*$/) || [])[1] || ''; f.desc = full.replace(/\s*\([^)]*\)?\s*$/, '').trim() || full; });
+  return R;
+}
+const tokProd = (t) => norm(String(t).replace(/["°º']/g, ' ').replace(/(\d)\s*[xX*]\s*(\d)/g, '$1 $2').replace(/\b[xX](\d)/g, ' $1').replace(/(\d)\s*(mm|cm|mts?|lts?|kg|w|v)\b/gi, '$1$2')).split(/[^a-z0-9\/.]+/).filter((x) => x && (x.length > 1 || /\d/.test(x)));
+/** Busca el producto del inventario que más se parece a la línea de la cotización */
+function parecidoProd(desc){
+  const ts = tokProd(desc); if (!ts.length) return null;
+  const peso = (x) => (/\d/.test(x) ? 2.2 : 1);
+  const wS = ts.reduce((a, x) => a + peso(x), 0); let mejor = null;
+  const sT = new Set(ts); const pri = ts.find((x) => !/\d/.test(x));
+  vivos('prod').forEach((p) => { const tl = tokProd(p.n); const tp = new Set(tl); if (!tp.size) return; let mt = 0, dig = 0, digOk = 0;
+    if (pri && tl.find((x) => !/\d/.test(x)) !== pri) return;                       // mismo tipo de producto (CODO, TEE, VALVULA…)
+    if (tl.some((x) => /\d/.test(x) && !sT.has(x))) return;                          // las medidas del producto deben estar en la cotización
+    ts.forEach((x) => { if (/\d/.test(x)) dig++; if (tp.has(x)) { mt += peso(x); if (/\d/.test(x)) digOk++; } });
+    if (dig && !digOk) return; const wP = Array.from(tp).reduce((a, x) => a + peso(x), 0); const sc = 2 * mt / (wS + wP);
+    if (!mejor || sc > mejor.sc) mejor = { p, sc }; });
+  return mejor && mejor.sc >= 0.45 ? mejor : null;
+}
+async function cotizacionPDF(){
+  if (!puede('compras')) return toast('No tienes permiso para compras.', true);
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf';
+  inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return;
+    const t = toast('Leyendo la cotización…');
+    try { const lin = await lineasPDF(f); const R = leerCotizacion(lin);
+      if (!lin.length) throw new Error('Este PDF no tiene texto (parece una foto escaneada). Pide al proveedor el PDF original.');
+      if (!R.filas.length) throw new Error('No encontré productos en este PDF. Envíame el formato para adaptarlo.');
+      revisarCotizacion(R, f.name);
+    } catch (e) { toast(e.message || 'No se pudo leer el PDF', true); }
+  };
+  inp.click();
+}
+function revisarCotizacion(R, nomArch){
+  let pr = R.pr;
+  const enlazar = () => { const eq = ((S.prov.get(pr) || {}).eq) || {};
+    R.filas.forEach((f) => { if (f.fijo) return; f.pid = ''; f.como = '';
+      const ex = f.cod && (S.prod.get(f.cod) && S.prod.get(f.cod).n ? null : null);
+      if (f.cod && eq[f.cod] && S.prod.get(eq[f.cod])) { f.pid = eq[f.cod]; f.como = 'rec'; return; }
+      if (f.cod) { const p = vivos('prod').find((x) => x.b === f.cod || String(x.b2 || '').split(/[ ,;]+/).includes(f.cod)); if (p) { f.pid = p.id; f.como = 'cb'; return; } }
+      const m2 = parecidoProd(f.desc); if (m2) { f.pid = m2.p.id; f.como = m2.sc >= 0.75 ? 'alto' : 'rev'; } }); };
+  R.filas.forEach((f) => { f.inc = true; });
+  enlazar();
+  const tot = () => R.filas.filter((f) => f.inc).reduce((a, f) => a + r2(f.q * f.pu * (1 + f.iva / 100)), 0);
+  const CH = { rec: ['ok', 'Recordado'], cb: ['ok', 'Mismo código'], alto: ['ok', 'Muy parecido'], rev: ['gold', 'Revisar'], man: ['info', 'Elegido'], '': ['warn', 'Producto nuevo'] };
+  const m = modal({ title: 'Cotización del proveedor' + (R.num ? ' N° ' + R.num : ''), wide: true, cls: 'full', body:
+    '<div class="ctgrid"><label class="f">Proveedor<select class="in" id="ctPr">' + opcionesProv(pr) + '</select></label>' +
+    '<label class="f">Nombre del pedido<input class="in" id="ctNom" value="' + h('Cotización ' + (R.num || '')) + '" maxlength="60"></label>' +
+    '<label class="f">N° de cotización<input class="in" id="ctNum" value="' + h(R.num || '') + '"></label></div>' +
+    (R.fpago ? '<p class="small muted" style="margin:6px 0 0">Condiciones del proveedor: <b>' + h(R.fpago) + '</b></p>' : '') +
+    '<div class="note" style="margin:10px 0">Revisa la columna <b>Nuestro producto</b>: verde = enlazado, amarillo = revisa que sea el correcto, rojo = se creará como producto nuevo. Para cambiarlo, escribe el nombre o código y elige de la lista. El POS <b>recuerda</b> tus elecciones para la próxima cotización de este proveedor.</div>' +
+    '<div class="tblwrap"><table class="tbl cttbl"><thead><tr><th style="width:30px"><input type="checkbox" id="ctTodos" checked></th><th>Cotización del proveedor</th><th class="n">Cant.</th><th class="n">Precio s/IVA</th><th class="n">IVA</th><th class="n">Total</th><th style="min-width:300px">Nuestro producto</th></tr></thead><tbody id="ctB"></tbody></table></div>' +
+    '<div id="ctRes" class="ctres"></div>',
+    foot: '<button class="btn" data-x>Cancelar</button><button class="btn c3d cp" id="ctPed">' + ic('list') + 'Crear PEDIDO</button><button class="btn c3d cv" id="ctCom">' + ic('truck') + 'Crear COMPRA</button>' });
+  const pintar = () => {
+    m.q('#ctB').innerHTML = R.filas.map((f, i) => { const p = f.pid && S.prod.get(f.pid); const ch = CH[f.pid ? f.como : ''];
+      return '<tr data-i="' + i + '"' + (f.inc ? '' : ' class="off"') + '><td><input type="checkbox" data-inc' + (f.inc ? ' checked' : '') + '></td>' +
+        '<td><b>' + h(f.desc) + '</b><div class="small muted">' + (f.cod ? 'Cód. prov. ' + h(f.cod) : '') + (f.ref2 ? ' · ' + h(f.ref2) : '') + '</div></td>' +
+        '<td class="n"><input class="in ctn" data-k="q" inputmode="decimal" value="' + numf(f.q) + '"></td><td class="n"><input class="in ctn" data-k="pu" inputmode="decimal" value="' + f.pu + '"></td>' +
+        '<td class="n">' + f.iva + '%</td><td class="n"><b>' + money(r2(f.q * f.pu * (1 + f.iva / 100))) + '</b></td>' +
+        '<td><div class="ctprod ' + ch[0] + '"><span class="badge ' + ch[0] + '">' + ch[1] + '</span>' + (p ? '<div class="ctpn"><b>' + h(p.id) + '</b> · ' + h(p.n) + ' <span class="small muted">Stock ' + numf(stockDe(p.id)) + ' · costo ' + money(p.co) + '</span></div>' : '') +
+        '<div class="row" style="gap:6px;flex-wrap:nowrap;margin-top:4px"><input class="in" data-busca placeholder="' + (p ? 'Cambiar: escribe nombre o código…' : 'Buscar en el inventario…') + '">' + (p ? '<button class="btn sm icon" data-quita title="No enlazar (crear como nuevo)">' + ic('x') + '</button>' : '') + '</div></div></td></tr>'; }).join('');
+    qsa('[data-busca]', m.q('#ctB')).forEach((inp) => autoProd(inp, (p) => { const f = R.filas[+inp.closest('tr').dataset.i]; f.pid = p.id; f.como = 'man'; f.fijo = true; pintar(); }));
+    const inc = R.filas.filter((f) => f.inc); const nNue = inc.filter((f) => !f.pid).length; const T = r2(tot());
+    m.q('#ctRes').innerHTML = '<b>' + inc.length + '</b> productos · <b>' + (inc.length - nNue) + '</b> enlazados · <b>' + nNue + '</b> nuevos · Total con IVA <b>' + money(T) + '</b>' +
+      (R.totPDF != null ? (Math.abs(R.totPDF - T) <= 0.05 ? ' <span class="badge ok">✓ igual al PDF (' + money(R.totPDF) + ')</span>' : ' <span class="badge warn">el PDF dice ' + money(R.totPDF) + '</span>') : '');
+  };
+  m.q('#ctPr').onchange = (e) => { pr = e.target.value; R.filas.forEach((f) => { if (f.como !== 'man') f.fijo = false; }); enlazar(); pintar(); };
+  m.q('#ctB').onchange = (e) => { const tr = e.target.closest('[data-i]'); if (!tr) return; const f = R.filas[+tr.dataset.i];
+    if (e.target.matches('[data-inc]')) { f.inc = e.target.checked; tr.classList.toggle('off', !f.inc); pintarRes(); return; }
+    const k = e.target.dataset.k; if (k) { f[k] = numPDF(e.target.value) || 0; pintar(); } };
+  const pintarRes = () => pintar();
+  m.q('#ctB').onclick = (e) => { const b = e.target.closest('[data-quita]'); if (!b) return; const f = R.filas[+b.closest('tr').dataset.i]; f.pid = ''; f.como = ''; f.fijo = true; pintar(); };
+  m.q('#ctTodos').onchange = (e) => { R.filas.forEach((f) => { f.inc = e.target.checked; }); pintar(); };
+  const crear = async (destino) => {
+    pr = m.q('#ctPr').value; if (!pr) return toast('Elige el proveedor.', true);
+    const inc = R.filas.filter((f) => f.inc && f.q > 0); if (!inc.length) return toast('Marca al menos un producto.', true);
+    // recordar los enlaces código del proveedor → nuestro producto
+    const prov = Object.assign({}, S.prov.get(pr)); const eq = Object.assign({}, prov.eq || {}); let cambio = false;
+    inc.forEach((f) => { if (f.cod && f.pid && f.como !== 'rev' && eq[f.cod] !== f.pid) { eq[f.cod] = f.pid; cambio = true; } });
+    if (cambio) { prov.eq = eq; delete prov._h; await put('prov', prov); }
+    const base = Date.now().toString(36).toUpperCase();
+    const it = inc.map((f, i) => { const p = f.pid && S.prod.get(f.pid);
+      return p ? { p: p.id, n: p.n, q: f.q, co: r4(f.pu), coU: Number(p.co) || 0, iva: f.iva, un: p.un || 'UND' }
+        : { p: 'NUEVO-' + base + i, n: String(f.desc).toUpperCase(), q: f.q, co: r4(f.pu), coU: 0, iva: f.iva, un: 'UND', nuevo: 1 }; });
+    const num = m.q('#ctNum').value.trim();
+    const ped = { id: uid('pp'), num: siguientePedidoProv(), pr, f: hoyISO(), ts: Date.now(), v: USR.id, it, est: 'pend', nom: m.q('#ctNom').value.trim(),
+      nota: 'Desde la cotización ' + (num ? 'N° ' + num + ' ' : '') + 'del proveedor (PDF ' + nomArch + ')' + (R.fpago ? ' · ' + R.fpago : '') };
+    await put('ped', ped); m.close();
+    if (destino === 'compra') { toast('Pedido ' + ped.num + ' creado. Revisa la compra y guárdala.'); compraDesdePedido(ped); }
+    else { toast('✓ Pedido ' + ped.num + ' creado desde la cotización.'); if (RUTA === 'compras') render(); verPedido(ped); }
+  };
+  m.q('#ctPed').onclick = () => crear('pedido'); m.q('#ctCom').onclick = () => crear('compra');
   pintar();
 }
 
