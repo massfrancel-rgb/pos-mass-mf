@@ -579,6 +579,9 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
 .ctpn{font-size:13px;margin-top:3px}.ctprod .in{min-height:34px;padding:6px 8px;font-size:13px}
 .ctres{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 @media (max-width:760px){.ctgrid{grid-template-columns:1fr}.acrow{grid-template-columns:auto 1fr auto}.acrow .ac-pv,.acrow .ac-co{display:none}}
+.autsri{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:8px 12px;margin:0 0 10px;border:1.5px solid #d9c38a;border-radius:10px;background:#fffaf0}
+.autsri div{display:flex;flex-direction:column;min-width:0}.autsri span{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.autsri b{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;word-break:break-all}.autsri .btn{margin-left:auto}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -637,7 +640,7 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-29b';
+const APP_VER = '2026-12-29c';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -1973,6 +1976,8 @@ function verDocumento(v0, recien){
     (v.asrv ? '<div class="note" style="margin-bottom:10px">Documento de <b>Anfibus</b>, pasado solo por el servidor' + (v.an ? ' · <b>anulado en Anfibus</b>' : '') + '. Para cambiarlo, hazlo en Anfibus.</div>' : '') +
     (v.anf && !v.asrv ? '<div class="note" style="margin-bottom:10px">Venta importada de <b>Anfibius</b> (' + h(v.tda || '') + '): solo totales, sin detalle de productos.' + (v.riva || v.rfte ? ' Retención IVA ' + money(v.riva || 0) + ' · Retención fuente ' + money(v.rfte || 0) : '') + '</div>' : '') +
     (v.sri ? '<p class="small" style="margin:0 0 8px">Factura SRI: <b>' + h(v.sri) + '</b></p>' : '') +
+    (v.aut ? '<div class="autsri"><div><span>N° de autorización / clave de acceso SRI</span><b>' + h(v.aut) + '</b></div>' + (v.faut ? '<div><span>Fecha y hora de autorización</span><b>' + h(v.faut) + '</b></div>' : '') +
+      '<button class="btn sm" type="button" onclick="navigator.clipboard.writeText(\'' + h(v.aut) + '\').then(()=>toast(\'Clave de acceso copiada\'))">' + ic('copy') + 'Copiar</button></div>' : '') +
     (pendAnfibus(v0) ? '<div class="note warn" style="margin-bottom:10px"><b>Pendiente de facturar en Anfibus.</b> Cuando el cajero la facture en Anfibus con los mismos productos y cantidades, se marcará sola en 1 o 2 minutos. Mientras tanto, sus productos siguen descontados del stock.</div>' : '') +
     (v0.anfAuto && v0.sri ? '<div class="note ok" style="margin-bottom:10px">✓ <b>Facturada en Anfibus:</b> ' + h(v0.sri) + ' (marcada automáticamente).</div>' : '') +
     (v.tp === 'C' ? '<div class="note warn" style="margin-bottom:10px">Modifica: <b>' + h(DOC[(vref || {}).tp] || 'Documento') + ' ' + h(v.vrefNum || '') + '</b>' + (vref ? ' del ' + fechaTxt(vref.f) : '') + ' · Motivo: <b>' + h(v.mot || '') + '</b></div>' : '') +
@@ -2084,6 +2089,16 @@ async function pdfA4(v){
     doc.setFont('helvetica', 'normal'); doc.text(doc.splitTextToSize(String(val), 58)[0], x + 26, yr);
   });
   y += alto + 6;
+  if (v.aut) {   // factura electrónica de Anfibus: autorización y clave de acceso del SRI con código de barras
+    doc.setDrawColor(...oro); doc.setLineWidth(0.3); doc.roundedRect(Mg, y, W - 2 * Mg, 25, 2, 2);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...osc);
+    doc.text('N° DE AUTORIZACIÓN / CLAVE DE ACCESO SRI', Mg + 4, y + 5);
+    if (v.faut) { doc.setFont('helvetica', 'normal'); doc.text('Autorizada: ' + v.faut, W - Mg - 4, y + 5, { align: 'right' }); }
+    const bc = code128(v.aut); const bw = W - 2 * Mg - 8; const mw = bw / bc.mods.length; doc.setFillColor(0, 0, 0);
+    for (let i = 0; i < bc.mods.length;) { if (bc.mods[i] === '1') { let j = i; while (bc.mods[j] === '1') j++; doc.rect(Mg + 4 + i * mw, y + 7, (j - i) * mw, 11, 'F'); i = j; } else i++; }
+    doc.setFont('courier', 'normal'); doc.setFontSize(8.6); doc.setTextColor(...osc); doc.text(v.aut, W / 2, y + 22.5, { align: 'center' });
+    y += 31;
+  }
   const col = { cant: Mg, cod: Mg + 14, desc: Mg + 36, pu: W - Mg - 34, sub: W - Mg };
   const cab = () => { doc.setFillColor(...osc); doc.rect(Mg, y, W - 2 * Mg, 8, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(243, 233, 207);
     doc.text('CANT.', col.cant + 2, y + 5.4); doc.text('CÓDIGO', col.cod + 1, y + 5.4); doc.text('DESCRIPCIÓN', col.desc, y + 5.4);
@@ -2116,7 +2131,7 @@ async function pdfA4(v){
   y = Math.max(y, yl) + 8;
   doc.setFontSize(8.5);
   const pie = v.tp === 'C' ? 'Nota de crédito interna de MASS FERRETERÍA por devolución o ajuste del documento indicado.' : v.tp === 'P' ? 'Pedido sin valor tributario. Precios sujetos a confirmación de stock.' :
-    (v.tp === 'F' ? 'Documento interno de control de MASS FERRETERÍA. El comprobante electrónico autorizado por el SRI se emite por separado.' : 'Documento interno de control. No válido como comprobante tributario.');
+    (v.aut ? 'Copia de control de la factura electrónica autorizada por el SRI (ver la clave de acceso arriba). El comprobante oficial (RIDE) lo emite Anfibus.' : v.tp === 'F' ? 'Documento interno de control de MASS FERRETERÍA. El comprobante electrónico autorizado por el SRI se emite por separado.' : 'Documento interno de control. No válido como comprobante tributario.');
   doc.text(doc.splitTextToSize(pie + ' ' + (C.pie || ''), W - 2 * Mg), Mg, Math.min(y, 285));
   return doc;
 }
