@@ -637,7 +637,7 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-17a';
+const APP_VER = '2026-12-29a';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -823,7 +823,7 @@ const S = {}; TABLAS.forEach((t) => { S[t] = new Map(); });
 const DOC = { F: 'Factura', N: 'Nota de venta', P: 'Pedido', C: 'Nota de crédito' };
 const FPAGO = { ef: 'Efectivo', tr: 'Transferencia', tj: 'Tarjeta', cr: 'Crédito' };
 const FPNC = { ef: 'Devolución en efectivo', tr: 'Devolución por transferencia', ab: 'Abono a la deuda del cliente', sf: 'Saldo a favor (cambio de producto)' };
-const nomFp = (v) => (v.tp === 'C' ? FPNC[v.fp] : FPAGO[v.fp]) || (v.fp === 'nc' ? 'Nota de crédito' : v.fp === 'anf' ? 'Anfibius (sin detalle)' : '');
+const nomFp = (v) => (v.tp === 'C' ? FPNC[v.fp] : FPAGO[v.fp]) || (v.fp === 'nc' ? 'Nota de crédito' : v.fp === 'anf' ? (v.asrv ? 'Anfibus' : 'Anfibius (sin detalle)') : '');
 /** Las notas de crédito se guardan en negativo (restan ventas y devuelven stock). Para mostrarlas se usan en positivo. */
 function vistaDoc(v){
   if (v.tp !== 'C') return v;
@@ -941,7 +941,7 @@ function verPorFacturarAnf(){
     m.q('#paBody').innerHTML = '<p class="small muted" style="margin-top:0">Cuando el cajero factura en Anfibus una de estas ventas <b>con los mismos productos y cantidades</b>, se marca sola en 1 o 2 minutos. Si en caja cambiaron algo, pulsa <b>FACTURADA</b> y escribe el N° de factura. <b>Toca un código para copiarlo</b> y pégalo en Anfibus con Ctrl + V.</p>' +
       (a.faDia === hoyISO() && Number(a.faN) ? '<div class="small" style="color:#1f9d55;margin-bottom:8px">✓ Hoy se marcaron solas <b>' + Number(a.faN) + '</b> ventas.</div>' : '') +
       (l.length ? '<div class="tblwrap" style="max-height:60vh;overflow:auto"><table class="tbl"><thead><tr><th>Documento</th><th>Hora</th><th>Cliente</th><th>Productos (código · cantidad)</th><th class="n">Total</th><th></th></tr></thead><tbody>' +
-        l.slice(0, 300).map((v) => '<tr><td><a href="#" data-pav="' + h(v.id) + '" onclick="return false"><b>' + h(DOC[v.tp] + ' ' + v.num) + '</b></a><div class="small muted">' + h(nomVend(v.v)) + '</div></td><td>' + (v.f === hoyISO() ? '' : fechaTxt(v.f) + ' ') + horaTxt(v.ts) + '</td><td>' + h(nomCli(v)) + '</td>' +
+        l.slice(0, 300).map((v) => '<tr><td><a href="#" data-pav="' + h(v.id) + '" onclick="return false"><b>' + h(DOC[v.tp] + ' ' + v.num) + '</b></a><div class="small muted">' + h(vendDe(v)) + '</div></td><td>' + (v.f === hoyISO() ? '' : fechaTxt(v.f) + ' ') + horaTxt(v.ts) + '</td><td>' + h(nomCli(v)) + '</td>' +
           '<td>' + (v.it || []).map((x) => '<div style="display:flex;gap:8px;align-items:baseline;padding:3px 0;border-bottom:1px dashed #ddd">' +
             '<button class="btn sm" data-cpy="' + h(x.p) + '" title="Copiar código" style="font-family:ui-monospace,Consolas,monospace;font-size:16px;font-weight:800;padding:2px 10px;min-width:70px">' + h(x.p) + '</button>' +
             '<b style="font-size:16px;white-space:nowrap">× ' + numf(x.q) + '</b><span class="small">' + h(x.n || (S.prod.get(x.p) || {}).n || '') + '</span></div>').join('') + '</td><td class="n">' + money(v.tot) + '</td>' +
@@ -969,7 +969,7 @@ function calcStock(){
   S.mov.forEach((m) => { if (!m._d) add(m.p, Number(m.q) || 0); });
   S.com.forEach((c) => { if (!c._d && !c.an) (c.it || []).forEach((x) => add(x.p, Number(x.q) || 0)); });
   // los pedidos del Catálogo MASS pendientes separan stock (al facturarlos lo descuenta la factura)
-  S.vta.forEach((v) => { if (!v._d && !v.an && (v.tp !== 'P' || (v.cat && !v.cv))) (v.it || []).forEach((x) => add(x.p, -(Number(x.q) || 0))); });
+  S.vta.forEach((v) => { if (!v._d && !v.an && !v.anf && (v.tp !== 'P' || (v.cat && !v.cv))) (v.it || []).forEach((x) => add(x.p, -(Number(x.q) || 0))); });
   STOCK = st; dirtyStock = false;
 }
 
@@ -1105,6 +1105,21 @@ const puede = (p) => esAdmin() || !!(USR && USR.perm && USR.perm[p]);
 const iniciales = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const nomVend = (id) => { if (id === 'catalogo') return 'Catálogo MASS'; const v = S.vend.get(id); return v ? v.nombre : '—'; };
 const nomCli = (v) => (v.cli && v.cli.nombre) || CONSUMIDOR.nombre;
+/* ---- Ventas de Anfibus sincronizadas por el servidor (registro cfg 'anfv' con la fecha desde la que se cargan) ---- */
+const anfvCfg = () => { const a = S.cfg.get('anfv'); return a && !a._d ? a : null; };
+/** ¿Esta venta cuenta en los totales? Una venta del POS ya facturada en Anfibus se cuenta con la factura de Anfibus (no dos veces) */
+function cuentaVta(v){ const a = anfvCfg(); if (!a || v.anf) return true; return !(v.f >= (a.desde || '9') && (String(v.sri || '').trim() || v.anfOk)); }
+const vendDe = (v) => (v.vn ? v.vn : nomVend(v.v));
+/** Quita las ventas de Anfibus importadas antes por Excel (solo totales) que ya llegaron completas desde el servidor */
+let limpAnfHecho = 0;
+async function limpiarAnfExcel(){
+  if (!anfvCfg() || !esAdmin() || Date.now() - limpAnfHecho < 600000) return; limpAnfHecho = Date.now();
+  const clave = (v) => v.f + '|' + Math.round((Number(v.tot) || 0) * 100) + '|' + (parseInt(String(v.num || '').replace(/^.*?(\d+)\D*$/, '$1'), 10) || 0);
+  const srv = new Set(); S.vta.forEach((v) => { if (!v._d && v.asrv) srv.add(clave(v)); });
+  const quitar = []; S.vta.forEach((v) => { if (!v._d && v.anf && !v.asrv && srv.has(clave(v))) quitar.push(Object.assign({}, v, { _d: 1 })); });
+  if (quitar.length) { await putMuchos('vta', quitar); console.log('Ventas de Anfibus por Excel reemplazadas por las del servidor:', quitar.length); }
+}
+document.addEventListener('datos-nube', () => { setTimeout(limpiarAnfExcel, 3000); });
 
 /* =====================================================================
    INTERFAZ: ventanas, navegación, inicio de sesión, escáner
@@ -1904,7 +1919,7 @@ function pgDocs(){
   const prm = new URLSearchParams((location.hash.split('?')[1]) || '');
   const v = $('view');
   v.innerHTML = '<div class="pagehead"><h2>Documentos</h2><button class="btn sm c3d cv" id="dNueva">' + ic('plus') + 'Nueva venta</button></div>' +
-    '<div class="stack"><div class="seg" id="dTp"><button data-v="">Todos</button><button data-v="F">Facturas</button><button data-v="N">Notas de venta</button><button data-v="P">Pedidos</button><button data-v="C">Notas de crédito</button></div>' +
+    '<div class="stack"><div class="seg" id="dTp"><button data-v="">Todos</button><button data-v="F">Facturas</button><button data-v="N">Notas de venta</button><button data-v="P">Pedidos</button><button data-v="C">Notas de crédito</button><button data-v="A">Anfibus</button></div>' +
     '<div class="card docfil"><div id="dPer"></div><div class="row docbus"><label class="fdl grow">Cliente<input class="in" id="dCli" type="search" list="dlCli" autocomplete="off" placeholder="Nombre, RUC o cédula del cliente"></label>' +
     '<label class="fdl grow">N° de documento o producto<input class="in" id="dQ" type="search" placeholder="Ej.: 000000006 o tubo"></label>' +
     '<label class="fdl">Estado<select class="in" id="dEst"><option value="">Todos los estados</option><option value="pend">Pedidos pendientes</option><option value="cxc">Por cobrar</option><option value="an">Anulados</option></select></label>' +
@@ -1918,7 +1933,7 @@ function pgDocs(){
     qsa('#dTp button').forEach((b) => b.classList.toggle('on', b.dataset.v === tp));
     const est = $('dEst').value, w = norm($('dQ').value).split(' ').filter(Boolean), wc = norm($('dCli').value).split(' ').filter(Boolean);
     const verTodos = esAdmin() || puede('rep');
-    let l = vivos('vta').filter((d) => (!tp || d.tp === tp) && (verTodos || d.v === USR.id));
+    let l = vivos('vta').filter((d) => (!tp || (tp === 'A' ? d.anf : d.tp === tp)) && (verTodos || d.v === USR.id || d.anf));
     if (est === 'pend') l = l.filter((d) => d.tp === 'P' && !d.cv && !d.an);
     else if (est === 'cxc') l = l.filter((d) => saldo(d) > 0);
     else if (est === 'an') l = l.filter((d) => d.an);
@@ -1930,8 +1945,8 @@ function pgDocs(){
     const tot = l.filter((d) => !d.an && d.tp !== 'P').reduce((s, d) => s + d.tot, 0);   // las NC restan
     $('dRes').innerHTML = '<b>' + l.length + '</b> documentos · ' + h(F.txt) + (tp !== 'P' ? ' · Vendido: <b>' + money(tot) + '</b>' : '') +
       (fuera ? ' <button class="btn sm c3d cb" id="dTodo" style="margin-left:8px">' + ic('search') + 'Hay ' + fuera + ' más en otras fechas: buscar en todas</button>' : '');
-    $('dList').innerHTML = l.length ? l.slice(0, 300).map((d) => '<div class="li" data-id="' + h(d.id) + '"><div class="grow"><div class="t">' + h(DOC[d.tp]) + ' ' + h(d.num) + ' ' + estadoDoc(d) + '</div>' +
-      '<div class="s">' + fechaTxt(d.f) + ' ' + (d.anf ? '' : horaTxt(d.ts)) + ' · ' + h(nomCli(d)) + ' · ' + h(nomVend(d.v)) + ' · ' + h(nomFp(d)) + (d.tp === 'C' ? ' · modifica ' + h(d.vrefNum || '') : '') + '</div></div>' +
+    $('dList').innerHTML = l.length ? l.slice(0, 300).map((d) => '<div class="li" data-id="' + h(d.id) + '"><div class="grow"><div class="t">' + h(DOC[d.tp]) + ' ' + h(d.num) + ' ' + estadoDoc(d) + (d.asrv ? ' <span class="badge info">Anfibus</span>' : '') + '</div>' +
+      '<div class="s">' + fechaTxt(d.f) + ' ' + (d.anf && !d.asrv ? '' : horaTxt(d.ts)) + ' · ' + h(nomCli(d)) + ' · ' + h(vendDe(d)) + ' · ' + h(nomFp(d)) + (d.tp === 'C' ? ' · modifica ' + h(d.vrefNum || '') : '') + '</div></div>' +
       '<div class="v" style="' + (d.an ? 'text-decoration:line-through;opacity:.5' : '') + '">' + money(d.tot) + '</div></div>').join('') +
       (l.length > 300 ? '<div class="empty small">Se muestran los 300 más recientes. Usa el buscador o el período.</div>' : '') : '<div class="empty"><b>Sin documentos</b>Cambia el período o los filtros.</div>';
   };
@@ -1949,13 +1964,14 @@ function verDocumento(v0, recien){
   const vref = v0.vref && S.vta.get(v0.vref);
   const filas = (v.it || []).map((x) => { const k = calcItem(x); return '<tr><td><button class="btn sm" data-cpy="' + h(x.p) + '" title="Copiar código" style="font-family:ui-monospace,Consolas,monospace;font-size:15px;font-weight:800;padding:2px 10px;min-width:64px">' + h(x.p) + '</button></td><td class="n"><b>' + numf(x.q) + '</b></td><td>' + h(x.n) + ((x.d || !x.iva) ? '<div class="small muted">' + [x.d ? 'desc. ' + x.d + '%' : '', x.iva ? '' : 'IVA 0%'].filter(Boolean).join(' · ') + '</div>' : '') + '</td><td class="n">' + money(x.pu) + '</td><td class="n">' + money(k.neto) + '</td></tr>'; }).join('');
   const ab = (v.ab || []).map((a) => '<div class="row small"><span>' + fechaTxt(a.f) + ' · ' + h(a.fp === 'nc' ? 'Nota de crédito ' + (a.ref || '') : (FPAGO[a.fp] || '')) + ' · ' + h(nomVend(a.v)) + '</span><span class="spacer"></span><b>' + money(a.m) + '</b></div>').join('');
-  const puedeAnular = !v.an && (puede('anular') || (v.v === USR.id && v.f === hoyISO()));
+  const puedeAnular = !v.an && !v.asrv && (puede('anular') || (v.v === USR.id && v.f === hoyISO()));
   const m = modal({ title: DOC[v.tp] + ' ' + v.num, wide: true, body:
     (recien ? '<div class="note ok" style="margin-bottom:12px"><b>✓ ' + DOC[v.tp] + ' guardada.</b> ' + (v.fp === 'ef' && v.rec > v.tot ? 'Cambio: <b>' + money(v.rec - v.tot) + '</b>' : '') + '</div>' : '') +
     (v.an ? '<div class="note warn" style="margin-bottom:12px">Anulado el ' + fechaTxt(v.an.f) + ' por ' + h(nomVend(v.an.v)) + (v.an.m ? ': ' + h(v.an.m) : '') + '</div>' : '') +
     '<div class="grid2" style="margin-bottom:12px"><div><div class="small muted">Cliente</div><b>' + h(nomCli(v)) + '</b><div class="small">' + h(v.cli ? [v.cli.ruc, v.cli.tel, v.cli.correo].filter(Boolean).join(' · ') : CONSUMIDOR.ruc) + '</div>' + (v.cli && v.cli.dir ? '<div class="small muted">' + h(v.cli.dir) + '</div>' : '') + '</div>' +
-    '<div><div class="small muted">Fecha · Vendedor</div><b>' + fechaTxt(v.f) + ' ' + (v.anf ? '' : horaTxt(v.ts)) + '</b><div class="small">' + h(nomVend(v.v)) + ' · ' + h(nomFp(v)) + (v.ref ? ' · ' + h(v.ref) : '') + (v.venc ? ' · vence ' + fechaTxt(v.venc) : '') + '</div></div></div>' +
-    (v.anf ? '<div class="note" style="margin-bottom:10px">Venta importada de <b>Anfibius</b> (' + h(v.tda || '') + '): solo totales, sin detalle de productos.' + (v.riva || v.rfte ? ' Retención IVA ' + money(v.riva || 0) + ' · Retención fuente ' + money(v.rfte || 0) : '') + '</div>' : '') +
+    '<div><div class="small muted">Fecha · Vendedor</div><b>' + fechaTxt(v.f) + ' ' + (v.anf && !v.asrv ? '' : horaTxt(v.ts)) + '</b><div class="small">' + h(vendDe(v)) + ' · ' + h(nomFp(v)) + (v.ref ? ' · ' + h(v.ref) : '') + (v.venc ? ' · vence ' + fechaTxt(v.venc) : '') + '</div></div></div>' +
+    (v.asrv ? '<div class="note" style="margin-bottom:10px">Documento de <b>Anfibus</b>, pasado solo por el servidor' + (v.an ? ' · <b>anulado en Anfibus</b>' : '') + '. Para cambiarlo, hazlo en Anfibus.</div>' : '') +
+    (v.anf && !v.asrv ? '<div class="note" style="margin-bottom:10px">Venta importada de <b>Anfibius</b> (' + h(v.tda || '') + '): solo totales, sin detalle de productos.' + (v.riva || v.rfte ? ' Retención IVA ' + money(v.riva || 0) + ' · Retención fuente ' + money(v.rfte || 0) : '') + '</div>' : '') +
     (v.sri ? '<p class="small" style="margin:0 0 8px">Factura SRI: <b>' + h(v.sri) + '</b></p>' : '') +
     (pendAnfibus(v0) ? '<div class="note warn" style="margin-bottom:10px"><b>Pendiente de facturar en Anfibus.</b> Cuando el cajero la facture en Anfibus con los mismos productos y cantidades, se marcará sola en 1 o 2 minutos. Mientras tanto, sus productos siguen descontados del stock.</div>' : '') +
     (v0.anfAuto && v0.sri ? '<div class="note ok" style="margin-bottom:10px">✓ <b>Facturada en Anfibus:</b> ' + h(v0.sri) + ' (marcada automáticamente).</div>' : '') +
@@ -1972,7 +1988,7 @@ function verDocumento(v0, recien){
       (s > 0 ? '<button class="btn pri" id="dvAb">' + ic('cash') + 'Abono</button>' : '') +
       (v.tp !== 'C' && !v.anf ? '<button class="btn" id="dvDup">' + ic('copy') + 'Duplicar</button>' : '') +
       (puedeAnular ? '<button class="btn danger" id="dvAn">' + ic('x') + 'Anular</button>' : '') +
-      (esAdmin() ? '<button class="btn danger" id="dvDel">' + ic('trash') + 'Eliminar</button>' : '') +
+      (esAdmin() && !v.asrv ? '<button class="btn danger" id="dvDel">' + ic('trash') + 'Eliminar</button>' : '') +
       (recien ? '<button class="btn dark" data-x>' + ic('plus') + 'Nueva venta</button>' : '') });
   m.q('#dvPdf').onclick = () => opcionesImpresion(v0);
   m.q('#dvWa').onclick = () => compartirWA(v0, ls.get('fmtImp', 'a4'));
@@ -2058,7 +2074,7 @@ async function pdfA4(v){
   const filas = [['Cliente', cli.nombre], ['Cédula / RUC', cli.ruc], ['Teléfono', cli.tel], ['Correo', cli.correo], ['Dirección', cli.dir],
     v.tp === 'C' ? ['Modifica', ({ F: 'Fact. ', N: 'NV ' }[(vref || {}).tp] || '') + (v.vrefNum || '') + (vref ? ' (' + fechaTxt(vref.f) + ')' : '')] : null,
     v.tp === 'C' ? ['Motivo', v.mot] : null,
-    ['Vendedor', nomVend(v.v)], [v.tp === 'C' ? 'Devolución' : 'Forma de pago', (nomFp(v) || '') + (v.fp === 'cr' ? ' · ' + v.pl + ' días, vence ' + fechaTxt(v.venc) : '') + (v.ref ? ' · ' + v.ref : '')],
+    ['Vendedor', vendDe(v)], [v.tp === 'C' ? 'Devolución' : 'Forma de pago', (nomFp(v) || '') + (v.fp === 'cr' ? ' · ' + v.pl + ' días, vence ' + fechaTxt(v.venc) : '') + (v.ref ? ' · ' + v.ref : '')],
     v.sri ? ['Factura SRI', v.sri] : null].filter((f) => f && f[1]);
   doc.setFillColor(243, 233, 207); const alto = 5 + Math.ceil(filas.length / 2) * 5.5;
   doc.roundedRect(Mg, y, W - 2 * Mg, alto, 2, 2, 'F');
@@ -2120,7 +2136,7 @@ async function pdfTicket(v, ancho){
   c(({ F: 'FACTURA', N: 'NOTA DE VENTA', P: 'PEDIDO', C: 'NOTA DE CRÉDITO' }[v.tp]) + ' ' + v.num, 9.5, true);
   if (v.sri) c('SRI ' + v.sri, 7.5);
   if (v.tp === 'C') c('Modifica ' + (v.vrefNum || '') + ' · ' + (v.mot || ''), 7.5);
-  c(fechaTxt(v.f) + ' ' + (v.anf ? '' : horaTxt(v.ts)) + ' · ' + nomVend(v.v), 7.5);
+  c(fechaTxt(v.f) + ' ' + (v.anf && !v.asrv ? '' : horaTxt(v.ts)) + ' · ' + vendDe(v), 7.5);
   if (v.an) c('*** ANULADO ***', 9, true);
   y += 1;
   const cli = v.cli || CONSUMIDOR; doc.setFont('helvetica', 'bold'); fs(7.5);
@@ -2166,7 +2182,7 @@ function canvasTicket(v, puntos){
     centro(({ F: 'FACTURA', N: 'NOTA DE VENTA', P: 'PEDIDO', C: 'NOTA DE CRÉDITO' }[v.tp]) + ' ' + v.num, 26, true);
     if (v.sri) centro('SRI ' + v.sri, 20);
     if (v.tp === 'C') centro('Modifica ' + (v.vrefNum || '') + ' · ' + (v.mot || ''), 20);
-    centro(fechaTxt(v.f) + ' ' + (v.anf ? '' : horaTxt(v.ts)) + ' · ' + nomVend(v.v), 20);
+    centro(fechaTxt(v.f) + ' ' + (v.anf && !v.asrv ? '' : horaTxt(v.ts)) + ' · ' + vendDe(v), 20);
     if (v.an) centro('*** ANULADO ***', 28, true);
     y += 4; const cli = v.cli || CONSUMIDOR;
     izq('Cliente: ' + cli.nombre, 21, false, 3); izq('CI/RUC: ' + (cli.ruc || ''), 21);
@@ -2460,7 +2476,7 @@ function invProductos(){
   const pedir = puede('compras');
   let pintaPedBarF = null;
   let V30 = null;   // vendido en los últimos 30 días (para la cantidad sugerida)
-  const vend30 = (id) => { if (!V30) { V30 = new Map(); const d30 = sumarDias(hoyISO(), -30); vivos('vta').forEach((v) => { if (!v.an && v.tp !== 'P' && v.f >= d30) (v.it || []).forEach((x) => V30.set(x.p, (V30.get(x.p) || 0) + (Number(x.q) || 0))); }); } return V30.get(id) || 0; };
+  const vend30 = (id) => { if (!V30) { V30 = new Map(); const d30 = sumarDias(hoyISO(), -30); vivos('vta').forEach((v) => { if (!v.an && v.tp !== 'P' && v.f >= d30 && cuentaVta(v)) (v.it || []).forEach((x) => V30.set(x.p, (V30.get(x.p) || 0) + (Number(x.q) || 0))); }); } return V30.get(id) || 0; };
   const filtrar = () => {
     const w = norm($('pQ').value).split(' ').filter(Boolean), cat = $('pCat').value, fil = $('pFil').value, mar = $('pMar').value;
     const okMar = (p) => !mar || (mar === '__sin' ? !String(p.m || '').trim() : String(p.m || '').trim() === mar);
@@ -3988,9 +4004,9 @@ function exportarTodo(){
   const est = (v) => v.an ? 'ANULADO' : v.tp === 'P' ? (v.cv ? 'FACTURADO ' + (v.cvNum || '') : 'PENDIENTE') : (saldo(v) > 0 ? 'POR COBRAR' : 'PAGADO');
   exportarFilas('Productos', pc, pf, [
     ['Ventas', ['Tipo', 'Número', 'Fecha', 'Hora', 'Vendedor', 'Cliente', 'Cédula/RUC', 'Forma de pago', 'Subtotal IVA', 'Subtotal 0%', 'Descuento', 'IVA', 'Total', 'Costo', 'Utilidad', 'Abonado', 'Saldo', 'Estado', 'Factura SRI', 'Nota'],
-      vs.map((v) => [DOC[v.tp], v.num, v.f, horaTxt(v.ts), nomVend(v.v), nomCli(v), (v.cli && v.cli.ruc) || CONSUMIDOR.ruc, nomFp(v), v.sub12, v.sub0, v.desc, v.iva, v.tot, r2(v.costo || 0), r2(v.sub12 + v.sub0 - (v.costo || 0)), pagado(v), saldo(v), est(v), v.sri || '', v.nota || ''])],
+      vs.map((v) => [DOC[v.tp], v.num, v.f, horaTxt(v.ts), vendDe(v), nomCli(v), (v.cli && v.cli.ruc) || CONSUMIDOR.ruc, nomFp(v), v.sub12, v.sub0, v.desc, v.iva, v.tot, r2(v.costo || 0), r2(v.sub12 + v.sub0 - (v.costo || 0)), pagado(v), saldo(v), est(v), v.sri || '', v.nota || ''])],
     ['Detalle ventas', ['Número', 'Tipo', 'Fecha', 'Vendedor', 'Cliente', 'Código', 'Producto', 'Cantidad', 'P. unit.', 'Desc. %', 'IVA %', 'Total', 'Costo unit.', 'Estado'],
-      [].concat(...vs.map((v) => (v.it || []).map((x) => [v.num, DOC[v.tp], v.f, nomVend(v.v), nomCli(v), x.p, x.n, x.q, x.pu, x.d || 0, x.iva, r2(calcItem(x).neto), x.co || 0, est(v)])))],
+      [].concat(...vs.map((v) => (v.it || []).map((x) => [v.num, DOC[v.tp], v.f, vendDe(v), nomCli(v), x.p, x.n, x.q, x.pu, x.d || 0, x.iva, r2(calcItem(x).neto), x.co || 0, est(v)])))],
     ['Compras', ['Tipo', 'N° documento', 'Fecha', 'Proveedor', 'Pago', 'Plazo', 'Vence', 'Subtotal IVA', 'Subtotal 0%', 'IVA', 'Total', 'Registró', 'Estado'],
       cs.map((c) => [c.td === 'ND' ? 'Nota de débito (modifica ' + (c.refNum || '') + ')' : 'Factura', c.num, c.f, nomProv(c.pr), c.fp === 'cr' ? 'Crédito' : 'Contado', c.pl || '', c.venc || '', c.sub12, c.sub0, c.iva, c.tot, nomVend(c.v), c.an ? 'ANULADA' : ''])],
     ['Detalle compras', ['N° factura', 'Fecha', 'Proveedor', 'Código', 'Producto', 'Cantidad', 'Costo', 'IVA %', 'Subtotal', 'Estado'],
@@ -4271,7 +4287,7 @@ function tarjetaAnfibus(){
     (a.faDia === hoyISO() && Number(a.faN) ? '<div class="small" style="color:#1f9d55">✓ Hoy se marcaron solas <b>' + Number(a.faN) + '</b> ventas del POS como facturadas en Anfibus.</div>' : '') +
     '<h4 style="margin:6px 0 0">Ventas del POS por facturar en Anfibus (' + pend.length + ')</h4>' +
     (pend.length ? '<div class="tblwrap" style="max-height:320px;overflow:auto"><table class="tbl"><thead><tr><th>Documento</th><th>Fecha</th><th>Cliente</th><th>Vendedor</th><th class="n">Total</th><th></th></tr></thead><tbody>' +
-      pend.slice(0, 200).map((v) => '<tr><td><a href="#" data-vanf="' + h(v.id) + '" onclick="return false"><b>' + h(DOC[v.tp] + ' ' + v.num) + '</b></a></td><td>' + fechaTxt(v.f) + ' ' + horaTxt(v.ts) + '</td><td>' + h(nomCli(v)) + '</td><td>' + h(nomVend(v.v)) + '</td><td class="n">' + money(v.tot) + '</td><td><button class="btn sm c3d cv" data-fanf="' + h(v.id) + '">Facturada</button></td></tr>').join('') +
+      pend.slice(0, 200).map((v) => '<tr><td><a href="#" data-vanf="' + h(v.id) + '" onclick="return false"><b>' + h(DOC[v.tp] + ' ' + v.num) + '</b></a></td><td>' + fechaTxt(v.f) + ' ' + horaTxt(v.ts) + '</td><td>' + h(nomCli(v)) + '</td><td>' + h(vendDe(v)) + '</td><td class="n">' + money(v.tot) + '</td><td><button class="btn sm c3d cv" data-fanf="' + h(v.id) + '">Facturada</button></td></tr>').join('') +
       '</tbody></table></div>' : '<div class="small muted">No hay ventas pendientes. ✓</div>') + '</div>';
 }
 /* ---------- filas que no son productos (totales "Suman …" de Anfibus) ---------- */
@@ -4801,9 +4817,9 @@ function tablaRep(R){
     '</tbody>' + (R.pie ? '<tfoot><tr>' + R.pie.map((c, i) => '<td class="' + (n.includes(i) ? 'n' : '') + '">' + (R.fmt && R.fmt[i] && typeof c === 'number' ? R.fmt[i](c) : (typeof c === 'number' ? numf(c) : c)) + '</td>').join('') + '</tr></tfoot>' : '') + '</table></div>' +
     (R.filas.length > max ? '<p class="small muted">Se muestran ' + max + ' de ' + R.filas.length + ' filas. El botón Excel exporta todas.</p>' : '');
 }
-function ventasDe(F, conPedidos){ return vivos('vta').filter((v) => !v.an && (conPedidos || v.tp !== 'P') && enRango(v.f, F) && (!F.vend || v.v === F.vend)); }
-const util = (v) => (v.anf ? 0 : r2((v.sub12 || 0) + (v.sub0 || 0) - (v.costo || 0)));   // ventas de Anfibius: costo desconocido
-const baseU = (v) => (v.anf ? 0 : (v.sub12 || 0) + (v.sub0 || 0));
+function ventasDe(F, conPedidos){ return vivos('vta').filter((v) => !v.an && cuentaVta(v) && (conPedidos || v.tp !== 'P') && enRango(v.f, F) && (!F.vend || v.v === F.vend)); }
+const util = (v) => (v.anf && !v.asrv ? 0 : r2((v.sub12 || 0) + (v.sub0 || 0) - (v.costo || 0)));   // ventas de Anfibius: costo desconocido
+const baseU = (v) => (v.anf && !v.asrv ? 0 : (v.sub12 || 0) + (v.sub0 || 0));
 const FPREP = Object.assign({}, FPAGO, { anf: 'Anfibius' });
 const pct = (a, b) => (b ? Math.round(a / b * 1000) / 10 + '%' : '—');
 const M$ = (c) => money(c);
@@ -4864,7 +4880,7 @@ function lineasSvg(labels, series){   // series: [{n, d:[valores]}]
 
 const REP = {
   resumen(F){
-    const vs = ventasDe(F); const tot = vs.reduce((s, v) => s + v.tot, 0); const ut = vs.reduce((s, v) => s + util(v), 0); const base = vs.reduce((s, v) => s + baseU(v), 0); const nAnf = vs.filter((v) => v.anf).length;
+    const vs = ventasDe(F); const tot = vs.reduce((s, v) => s + v.tot, 0); const ut = vs.reduce((s, v) => s + util(v), 0); const base = vs.reduce((s, v) => s + baseU(v), 0); const nAnf = vs.filter((v) => v.anf && !v.asrv).length;
     const cs = vivos('com').filter((c) => !c.an && enRango(c.f, F)); const ctot = cs.reduce((s, c) => s + c.tot, 0);
     const cxc = vivos('vta').filter((v) => (!F.vend || v.v === F.vend)).reduce((s, v) => s + saldo(v), 0);
     const ped = vivos('vta').filter((v) => v.tp === 'P' && !v.cv && !v.an && (!F.vend || v.v === F.vend));
@@ -4891,7 +4907,7 @@ const REP = {
     return {
       kpis: [['Efectivo a entregar', money(ingresoEf), 'Ventas ' + money(porFp.ef) + ' + abonos ' + money(abFp.ef)], ['Transferencias', money(porFp.tr + abFp.tr)], ['Tarjeta', money(porFp.tj + (abFp.tj || 0))], ['Ventas a crédito', money(porFp.cr)], ['Total vendido', money(vs.reduce((s, v) => s + v.tot, 0)), vs.length + ' documentos'], ['Anulados', String(an.length), money(an.reduce((s, v) => s + v.tot, 0))]],
       cab: ['Hora', 'Documento', 'Cliente', 'Vendedor', 'Forma', 'Total'], num: [5], fmt: { 5: M$ },
-      filas: vs.sort((a, b) => a.ts - b.ts).map((v) => [fechaTxt(v.f) + ' ' + horaTxt(v.ts), DOC[v.tp] + ' ' + v.num, h(nomCli(v)), h(nomVend(v.v)), FPREP[v.fp] || '', v.tot])
+      filas: vs.sort((a, b) => a.ts - b.ts).map((v) => [fechaTxt(v.f) + ' ' + horaTxt(v.ts), DOC[v.tp] + ' ' + v.num, h(nomCli(v)), h(vendDe(v)), FPREP[v.fp] || '', v.tot])
         .concat(abonos.map(({ v, a }) => [fechaTxt(a.f), 'Abono a ' + v.num, h(nomCli(v)), h(nomVend(a.v)), FPAGO[a.fp], a.m])),
       pie: ['', '', '', '', 'Total', r2(vs.reduce((s, v) => s + v.tot, 0) + abonos.reduce((s, x) => s + x.a.m, 0))]
     };
@@ -4948,7 +4964,7 @@ const REP = {
   pedidos(F){
     const vs = vivos('vta').filter((v) => v.tp === 'P' && !v.cv && !v.an && (!F.vend || v.v === F.vend)).sort((a, b) => a.ts - b.ts);
     return { cab: ['Pedido', 'Fecha', 'Cliente', 'Vendedor', 'Productos', 'Total'], num: [4, 5], fmt: { 5: M$ }, clic: true,
-      filas: vs.map((v) => [v.num, fechaTxt(v.f), h(nomCli(v)), h(nomVend(v.v)), (v.it || []).length, v.tot]), pie: ['Total', '', '', '', '', r2(vs.reduce((s, v) => s + v.tot, 0))],
+      filas: vs.map((v) => [v.num, fechaTxt(v.f), h(nomCli(v)), h(vendDe(v)), (v.it || []).length, v.tot]), pie: ['Total', '', '', '', '', r2(vs.reduce((s, v) => s + v.tot, 0))],
       after: (out) => { qs('tbody', out).onclick = (e) => { const r = e.target.closest('[data-j]'); if (r) verDocumento(vs[+r.dataset.j]); }; } };
   },
   conteos(F){
@@ -5027,7 +5043,7 @@ const REP = {
   stockbajo(){
     const ps = vivos('prod').map((p) => ({ p, s: stockDe(p.id) })).filter((x) => x.s <= 0 || (Number(x.p.mi) > 0 && x.s <= Number(x.p.mi)));
     const vend = new Map(); const d30 = sumarDias(hoyISO(), -30);
-    vivos('vta').forEach((v) => { if (!v.an && v.tp !== 'P' && v.f >= d30) (v.it || []).forEach((x) => vend.set(x.p, (vend.get(x.p) || 0) + x.q)); });
+    vivos('vta').forEach((v) => { if (!v.an && v.tp !== 'P' && v.f >= d30 && cuentaVta(v)) (v.it || []).forEach((x) => vend.set(x.p, (vend.get(x.p) || 0) + x.q)); });
     ps.sort((a, b) => (vend.get(b.p.id) || 0) - (vend.get(a.p.id) || 0) || a.s - b.s);
     return { html: '<p class="small muted" style="margin-top:0">Primero los que más se vendieron en los últimos 30 días. Pon el stock mínimo en cada producto para recibir alertas.</p>',
       cab: ['Código', 'Producto', 'Stock', 'Mínimo', 'Vendido 30 días', 'Costo'], num: [2, 3, 4, 5], fmt: { 5: M$ },
@@ -5199,7 +5215,7 @@ Object.assign(REP, {
   stockbajo(){
     const ps = vivos('prod').filter((p) => enFiltro(p.id)).map((p) => ({ p, s: stockDe(p.id) })).filter((x) => x.s <= 0 || (Number(x.p.mi) > 0 && x.s <= Number(x.p.mi)));
     const vend = new Map(); const d30 = sumarDias(hoyISO(), -30);
-    vivos('vta').forEach((v) => { if (!v.an && v.tp !== 'P' && v.f >= d30) (v.it || []).forEach((x) => vend.set(x.p, (vend.get(x.p) || 0) + x.q)); });
+    vivos('vta').forEach((v) => { if (!v.an && v.tp !== 'P' && v.f >= d30 && cuentaVta(v)) (v.it || []).forEach((x) => vend.set(x.p, (vend.get(x.p) || 0) + x.q)); });
     ps.sort((a, b) => (vend.get(b.p.id) || 0) - (vend.get(a.p.id) || 0) || a.s - b.s);
     return { html: '<p class="small muted" style="margin-top:0">Primero los que más se vendieron en los últimos 30 días. Pon el stock mínimo en cada producto para recibir alertas.</p>',
       kpis: [['Agotados', String(ps.filter((x) => x.s <= 0).length)], ['Bajo el mínimo', String(ps.filter((x) => x.s > 0).length)]],
@@ -5265,7 +5281,7 @@ Object.assign(REP, {
   stockbajo(){
     const ps = vivos('prod').filter((p) => enFiltro(p.id)).map((p) => ({ p, s: stockDe(p.id) })).filter((x) => x.s <= 0 || (Number(x.p.mi) > 0 && x.s <= Number(x.p.mi)));
     const vend = new Map(); const d30 = sumarDias(hoyISO(), -30);
-    vivos('vta').forEach((v) => { if (!v.an && v.tp !== 'P' && v.f >= d30) (v.it || []).forEach((x) => vend.set(x.p, (vend.get(x.p) || 0) + (Number(x.q) || 0))); });
+    vivos('vta').forEach((v) => { if (!v.an && v.tp !== 'P' && v.f >= d30 && cuentaVta(v)) (v.it || []).forEach((x) => vend.set(x.p, (vend.get(x.p) || 0) + (Number(x.q) || 0))); });
     ps.sort((a, b) => (vend.get(b.p.id) || 0) - (vend.get(a.p.id) || 0) || a.s - b.s);
     const pedir = puede('compras');
     const lista = ps.slice(0, 1500);
