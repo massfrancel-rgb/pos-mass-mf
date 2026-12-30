@@ -640,7 +640,7 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-29c';
+const APP_VER = '2026-12-30a';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -2142,7 +2142,7 @@ async function pdfTicket(v, ancho){
   const W = ancho === 58 ? 58 : 80, k58 = W === 58, z = k58 ? 0.86 : 1;   // en 58 mm todo un poco más pequeño
   const J = await libPDF(); const C = cfg();
   const lineas = (v.it || []).reduce((t, x) => t + Math.min(2, Math.ceil(String(x.n || '').length / (k58 ? 30 : 42))), 0);
-  const H = 120 + lineas * 3.6 + (v.it || []).length * 5 + (v.nota ? 10 : 0);
+  const H = 120 + lineas * 3.6 + (v.it || []).length * 5 + (v.nota ? 10 : 0) + (v.aut ? 30 : 0);
   const doc = new J({ unit: 'mm', format: [W, H] }); const Mg = k58 ? 2.5 : 5; let y = 6;
   const fs = (n) => doc.setFontSize(n * z);
   const c = (t, sz, b) => { doc.setFont('helvetica', 'bold'); fs(sz); doc.splitTextToSize(String(t), W - 2 * Mg).forEach((ln) => { doc.text(ln, W / 2, y, { align: 'center' }); y += sz * z * 0.42; }); y += 0.6; };
@@ -2174,7 +2174,16 @@ async function pdfTicket(v, ancho){
   l((v.tp === 'C' ? '' : 'Pago: ') + (nomFp(v) || ''), v.fp === 'ef' && v.rec ? 'Recibido ' + money(v.rec) : '');
   if (v.fp === 'ef' && v.rec > v.tot) l('Cambio', money(v.rec - v.tot));
   if (v.nota) { fs(7.5); const ls2 = doc.splitTextToSize('Nota: ' + v.nota, W - 2 * Mg); doc.text(ls2, Mg, y); y += ls2.length * 3.3 + 1; }
-  y += 2; fs(7); doc.text(doc.splitTextToSize((v.tp === 'P' ? 'Pedido sin valor tributario.' : 'Documento interno.') + ' ' + (C.pie || ''), W - 2 * Mg), W / 2, y, { align: 'center' });
+  if (v.aut) {   // factura electrónica de Anfibus: autorización del SRI
+    y += 1; doc.line(Mg, y, W - Mg, y); y += 3.5;
+    c('AUTORIZACIÓN SRI / CLAVE DE ACCESO', 7.5, true);
+    doc.setFont('courier', 'bold'); fs(k58 ? 6.4 : 7.6); const mitad = Math.ceil(v.aut.length / 2);
+    [v.aut.slice(0, mitad), v.aut.slice(mitad)].forEach((ln) => { doc.text(ln, W / 2, y, { align: 'center' }); y += 3.2 * z; });
+    const bc = code128(v.aut); const bw = W - 2 * Mg; const mw = bw / bc.mods.length; doc.setFillColor(0, 0, 0);
+    for (let i = 0; i < bc.mods.length;) { if (bc.mods[i] === '1') { let j = i; while (bc.mods[j] === '1') j++; doc.rect(Mg + i * mw, y, (j - i) * mw, 9, 'F'); i = j; } else i++; }
+    y += 12; if (v.faut) c('Autorizada: ' + v.faut, 7.5);
+  }
+  y += 2; fs(7); doc.text(doc.splitTextToSize((v.tp === 'P' ? 'Pedido sin valor tributario.' : v.aut ? 'Copia de la factura electrónica autorizada por el SRI.' : 'Documento interno.') + ' ' + (C.pie || ''), W - 2 * Mg), W / 2, y, { align: 'center' });
   return doc;
 }
 /* ---------- Ticket como imagen para impresoras térmicas Bluetooth (RawBT, ESC/POS) ---------- */
@@ -2213,7 +2222,14 @@ function canvasTicket(v, puntos){
     par((v.tp === 'C' ? '' : 'Pago: ') + (nomFp(v) || ''), v.fp === 'ef' && v.rec ? 'Recibido ' + money(v.rec) : '', 21);
     if (v.fp === 'ef' && v.rec > v.tot) par('Cambio', money(v.rec - v.tot), 24, true);
     if (v.nota) izq('Nota: ' + v.nota, 20);
-    y += 10; centro((v.tp === 'P' ? 'Pedido sin valor tributario.' : 'Documento interno.') + ' ' + (C.pie || ''), 20);
+    if (v.aut) {   // factura electrónica de Anfibus: autorización del SRI
+      linea(); centro('AUTORIZACIÓN SRI / CLAVE DE ACCESO', 20, true);
+      const mitad = Math.ceil(v.aut.length / 2); centro(v.aut.slice(0, mitad), 19, true); centro(v.aut.slice(mitad), 19, true); y += 6;
+      const bc = code128(v.aut); const mw = Math.max(1, Math.floor((W - 2 * Mg) / bc.mods.length)); const x0 = Math.round((W - mw * bc.mods.length) / 2);
+      for (let i = 0; i < bc.mods.length;) { if (bc.mods[i] === '1') { let j = i; while (bc.mods[j] === '1') j++; ctx.fillRect(x0 + i * mw, y, (j - i) * mw, Math.round(70 * z)); i = j; } else i++; }
+      y += Math.round(76 * z); if (v.faut) centro('Autorizada: ' + v.faut, 20);
+    }
+    y += 10; centro((v.tp === 'P' ? 'Pedido sin valor tributario.' : v.aut ? 'Copia de la factura electrónica autorizada por el SRI.' : 'Documento interno.') + ' ' + (C.pie || ''), 20);
     return y + 6;
   };
   const alto = dibujar(cv.getContext('2d'));   // primera pasada: mide el alto
