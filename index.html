@@ -637,7 +637,7 @@ tr.flash td{background:#FFF3C4 !important;transition:background .3s}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-29a';
+const APP_VER = '2026-12-29b';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -1942,10 +1942,10 @@ function pgDocs(){
     const fuera = (wc.length || w.length) && F.desde !== '0000-00-00' ? l.filter((d) => !enRango(d.f, F)).length : 0;
     if (!(est === 'pend' || est === 'cxc')) l = l.filter((d) => enRango(d.f, F) && (!F.vend || d.v === F.vend));
     l.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    const tot = l.filter((d) => !d.an && d.tp !== 'P').reduce((s, d) => s + d.tot, 0);   // las NC restan
+    const tot = l.filter((d) => !d.an && d.tp !== 'P' && cuentaVta(d)).reduce((s, d) => s + d.tot, 0);   // las NC restan; una venta del POS ya facturada en Anfibus se cuenta una sola vez
     $('dRes').innerHTML = '<b>' + l.length + '</b> documentos · ' + h(F.txt) + (tp !== 'P' ? ' · Vendido: <b>' + money(tot) + '</b>' : '') +
       (fuera ? ' <button class="btn sm c3d cb" id="dTodo" style="margin-left:8px">' + ic('search') + 'Hay ' + fuera + ' más en otras fechas: buscar en todas</button>' : '');
-    $('dList').innerHTML = l.length ? l.slice(0, 300).map((d) => '<div class="li" data-id="' + h(d.id) + '"><div class="grow"><div class="t">' + h(DOC[d.tp]) + ' ' + h(d.num) + ' ' + estadoDoc(d) + (d.asrv ? ' <span class="badge info">Anfibus</span>' : '') + '</div>' +
+    $('dList').innerHTML = l.length ? l.slice(0, 300).map((d) => '<div class="li" data-id="' + h(d.id) + '"><div class="grow"><div class="t">' + h(DOC[d.tp]) + ' ' + h(d.num) + ' ' + estadoDoc(d) + (d.asrv ? ' <span class="badge info">Anfibus</span>' : (!d.anf && !cuentaVta(d) ? ' <span class="badge ok" title="Ya está facturada en Anfibus: en los totales se cuenta la factura de Anfibus">✓ Facturada ' + h(d.sri || '') + '</span>' : '')) + '</div>' +
       '<div class="s">' + fechaTxt(d.f) + ' ' + (d.anf && !d.asrv ? '' : horaTxt(d.ts)) + ' · ' + h(nomCli(d)) + ' · ' + h(vendDe(d)) + ' · ' + h(nomFp(d)) + (d.tp === 'C' ? ' · modifica ' + h(d.vrefNum || '') : '') + '</div></div>' +
       '<div class="v" style="' + (d.an ? 'text-decoration:line-through;opacity:.5' : '') + '">' + money(d.tot) + '</div></div>').join('') +
       (l.length > 300 ? '<div class="empty small">Se muestran los 300 más recientes. Usa el buscador o el período.</div>' : '') : '<div class="empty"><b>Sin documentos</b>Cambia el período o los filtros.</div>';
