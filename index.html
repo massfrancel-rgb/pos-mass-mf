@@ -628,6 +628,22 @@ nav#bottom a.on{color:var(--gold-ink)}
 .ini-cot b{display:block;font-size:16px}.ini-cot span{font-size:13px;color:var(--muted)}.ini-cot em{font-style:normal;font-weight:800;color:#6D35C9;white-space:nowrap}
 .cotnote{display:flex;gap:10px;align-items:center;margin:0 0 10px;border-left:5px solid #8A3FD1;background:#F4ECFF}.cotnote svg{width:22px;height:22px;flex:none;color:#6D35C9}
 @media (max-width:420px){nav#bottom a{font-size:10px;padding-left:0;padding-right:0;letter-spacing:0}nav#bottom a svg{width:34px;height:28px;padding:4px 6px;border-radius:9px}}
+.kpi.kpic{cursor:pointer;transition:transform .1s,box-shadow .1s}.kpi.kpic:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.12)}.kpi.kpic em{display:block;font-style:normal;font-size:11.5px;font-weight:800;color:var(--gold-ink,#9c6a08);margin-top:4px}.kpi.gold.kpic em{color:#F5C451}
+.ldcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
+.ldc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1px solid var(--line,#e6e2d9);border-left:6px solid #888;border-radius:12px;background:#fff;padding:10px 12px;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ldc span{font-size:13px;font-weight:700;color:var(--muted)}.ldc b{font-size:22px;font-family:var(--font-display);line-height:1.1}.ldc small{font-size:12px;color:var(--muted)}
+.ldc.on{box-shadow:0 0 0 3px #F5C451}.ldc.tot{background:#1c1c1c;color:#fff;border-left-color:#F5C451}.ldc.tot span,.ldc.tot small{color:#ddd}.ldc.tot b{color:#F5C451}
+.ldc.tf,.ldt.tf{border-left-color:#2F6FED}.ldc.tn,.ldt.tn{border-left-color:#1F9D55}.ldc.tc,.ldt.tc{border-left-color:#D6453D}.ldc.tp,.ldt.tp{border-left-color:#8A3FD1}.ldc.ta,.ldt.ta{border-left-color:#C98A12}.ldc.tx,.ldt.tx{border-left-color:#777}.ldc.tk,.ldt.tk{border-left-color:#E08A32}
+.ldfps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;font-size:13px}.ldfps>span{font-weight:700;color:var(--muted)}.ldfps .chip{border:1px solid var(--line,#ddd);background:#fff;border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}.ldfps .chip.on{background:#1c1c1c;color:#fff}
+.ldh,.ldf{display:grid;grid-template-columns:64px 1.1fr 1.6fr 1fr 100px;gap:10px;align-items:center}
+.ldh{padding:8px 10px;background:#1c1c1c;color:#fff;border-radius:10px 10px 0 0;font-size:12.5px;font-weight:800}.ldh span:last-child,.ldm{text-align:right}
+.ldl{border:1px solid var(--line,#e6e2d9);border-top:0;border-radius:0 0 10px 10px;overflow:hidden}
+.ldf{width:100%;border:0;border-bottom:1px solid var(--line,#e6e2d9);background:#fff;padding:9px 10px;font:inherit;color:inherit;cursor:pointer;text-align:left}.ldf:nth-child(even){background:#faf8f4}.ldf:hover{background:#fff6dc}
+.ldt{font-size:11.5px;font-weight:800;border-left:5px solid #888;padding:3px 6px;background:#f3f1ec;border-radius:6px;text-align:center}
+.ldf small{display:block;font-size:11.5px;color:var(--muted)}.ldn b{font-size:14px}.ldcli{font-size:13.5px}.ldfp{font-size:13px}.ldm{font-weight:800;font-size:15px}.ldm.neg{color:#C0392B}
+.ldpie{padding:8px 4px;font-size:13.5px}.ldpie .btn{margin-left:8px}
+@media (max-width:640px){.ldcs{grid-template-columns:1fr 1fr}.ldc.tot{grid-column:1/-1}.ldc b{font-size:19px}.ldh{display:none}.ldl{border-top:1px solid var(--line,#e6e2d9);border-radius:10px}
+ .ldf{grid-template-columns:52px 1fr auto;grid-template-areas:"t n m" "t c fp";row-gap:2px}.ldt{grid-area:t}.ldn{grid-area:n}.ldm{grid-area:m}.ldcli{grid-area:c;font-size:12.5px}.ldfp{grid-area:fp;text-align:right;font-size:12px;color:var(--muted)}.ldcli small{display:none}}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -688,7 +704,7 @@ nav#bottom a.on{color:var(--gold-ink)}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31d';
+const APP_VER = '2026-12-31e';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -2030,31 +2046,55 @@ function pgInicio(){
   $('iniCobX').onclick = () => togCob(false);
   qsa('.ini-k', v).forEach((b) => { b.onclick = () => detalleInicio(b.dataset.k, vs, contado, abonos); });
 }
-/** Detalle de las tarjetas de Inicio: ventas o cobros de hoy, con acceso a cada documento */
+/** Detalle de las tarjetas de Inicio: ventas o cobros de hoy */
 function detalleInicio(k, vs, contado, abonos){
   const esCob = k === 'cob' || k === 'ccob';
-  const fila = (d, txt, monto, hora) => '<button type="button" class="inid-f" data-id="' + h(d.id) + '"><span class="grow"><b>' + h(txt) + '</b><small>' + h(nomCli(d)) + ' · ' + h(vendDe(d) || '') + '</small></span><span class="inid-r"><b>' + money(monto) + '</b><small>' + hora + '</small></span></button>';
-  const hm = (ts) => ts ? new Date(ts).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }) : '';
-  let filas = [], tot = 0, res = '';
-  if (!esCob) {
-    const l = vs.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    filas = l.map((d) => fila(d, docNom(d) + ' ' + d.num, d.tp === 'C' ? -d.tot : d.tot, hm(d.ts)));
-    tot = l.reduce((t, d) => t + (d.tp === 'C' ? -d.tot : d.tot), 0);
-    const nF = l.filter((d) => d.tp === 'F').length, nN = l.filter((d) => d.tp === 'N').length, nC = l.filter((d) => d.tp === 'C').length;
-    res = nF + ' facturas · ' + nN + ' notas de venta' + (nC ? ' · ' + nC + ' notas de crédito' : '');
-  } else {
-    const l = contado.map((d) => ({ d, txt: docNom(d) + ' ' + d.num + ' · ' + nomFp(d), m: d.tot, ts: d.ts })).concat(abonos.map((a) => ({ d: a.doc, txt: 'Abono a ' + a.doc.num + ' · ' + (FPAGO[a.fp] || a.fp || 'Abono'), m: Number(a.m) || 0, ts: a.ts }))).sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    filas = l.map((x) => fila(x.d, x.txt, x.m, hm(x.ts)));
-    tot = l.reduce((t, x) => t + x.m, 0);
-    const pf = {}; l.forEach((x) => { const n = x.txt.split(' · ').pop(); pf[n] = r2((pf[n] || 0) + x.m); });
-    res = contado.length + ' ventas de contado · ' + abonos.length + ' abonos<br>' + Object.keys(pf).map((n) => n + ': <b>' + money(pf[n]) + '</b>').join(' · ');
-  }
-  const m = modal({ title: esCob ? 'Cobros de hoy' : 'Ventas de hoy', wide: true,
-    body: '<div class="inid-t"><span>' + res + '</span><b>' + money(r2(tot)) + '</b></div>' + (filas.length ? '<div class="inid-l">' + filas.join('') + '</div>' : '<p class="muted" style="text-align:center;padding:20px">Todavía no hay ' + (esCob ? 'cobros' : 'ventas') + ' hoy.</p>'),
-    foot: '<button class="btn" data-x>Cerrar</button>' + (esCob ? '<button class="btn c3d ct" id="inidIr">' + ic('cash') + 'Ver cierre de caja</button>' : '<button class="btn c3d cb" id="inidIr">' + ic('doc') + 'Ver en Documentos</button>') });
-  m.qa('.inid-f').forEach((b) => { b.onclick = () => { const d = S.vta.get(b.dataset.id); if (d) { m.close(); verDocumento(d); } }; });
-  m.q('#inidIr').onclick = () => { m.close(); if (esCob) { const st = ls.get('f.rep', null); ls.set('f.rep', Object.assign({}, st || {}, { p: 'hoy' })); location.hash = 'rep?r=caja'; } else { const st = ls.get('f.docs', null) || {}; ls.set('f.docs', Object.assign({}, st, { p: 'hoy', d1: hoyISO(), d2: hoyISO() })); location.hash = 'docs'; } };
+  const l = esCob ? contado.map(itemVta).concat(abonos.map((a) => itemAbono(a.doc, a))) : vs.map(itemVta);
+  verListaDocs(esCob ? 'Cobros de hoy' : 'Ventas de hoy', l, esCob ? { btn: 'Ver cierre de caja', ic: 'cash', cl: 'ct', go: () => { const st = ls.get('f.rep', null); ls.set('f.rep', Object.assign({}, st || {}, { p: 'hoy' })); location.hash = 'rep?r=caja'; } }
+    : { btn: 'Ver en Documentos', ic: 'doc', cl: 'cb', go: () => { const st = ls.get('f.docs', null) || {}; ls.set('f.docs', Object.assign({}, st, { p: 'hoy', d1: hoyISO(), d2: hoyISO() })); location.hash = 'docs'; } });
 }
+/* Elementos para la lista de detalle: k = tipo (F, N, C, P, A abono, X anulado, K compra) */
+const itemVta = (v) => ({ k: v.tp, d: v, num: v.num, cli: nomCli(v), ven: vendDe(v) || '', fp: nomFp(v), m: v.tp === 'C' ? -Math.abs(v.tot) : v.tot, ts: v.ts, f: v.f });
+const itemAbono = (v, a) => ({ k: 'A', d: v, num: 'Abono a ' + v.num, cli: nomCli(v), ven: nomVend(a.v) || '', fp: FPAGO[a.fp] || a.fp || '', m: Number(a.m) || 0, ts: a.ts, f: a.f });
+const itemAnul = (v) => ({ k: 'X', d: v, num: docNom(v) + ' ' + v.num, cli: nomCli(v), ven: vendDe(v) || '', fp: (v.an && v.an.m) || 'Anulado', m: v.tot, ts: v.ts, f: (v.an && v.an.f) || v.f });
+const itemCom = (c) => ({ k: 'K', c, num: c.num || '', cli: (S.prov.get(c.pr) || {}).nombre || '', ven: nomVend(c.v) || '', fp: FPAGO[c.fp] || (c.fp === 'cr' ? 'Crédito' : c.fp || ''), m: Number(c.tot) || 0, ts: c.ts, f: c.f });
+const TIPOLD = { F: ['Facturas', 'Fact.', 'tf'], N: ['Notas de venta', 'N/V', 'tn'], C: ['Notas de crédito', 'N/C', 'tc'], P: ['Pedidos', 'Ped.', 'tp'], A: ['Abonos', 'Abono', 'ta'], X: ['Anulados', 'Anul.', 'tx'], K: ['Compras', 'Compra', 'tk'] };
+/** Ventana con casillas de resumen (por tipo y por forma de pago) y la lista de documentos en columnas */
+function verListaDocs(titulo, items, ir){
+  items = items.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  const tot = r2(items.reduce((t, x) => t + x.m, 0));
+  const porK = {}, porF = {};
+  items.forEach((x) => { const a = porK[x.k] || (porK[x.k] = { n: 0, t: 0 }); a.n++; a.t = r2(a.t + x.m); const fp = x.fp || '—'; const b = porF[fp] || (porF[fp] = { n: 0, t: 0 }); b.n++; b.t = r2(b.t + x.m); });
+  const ks = Object.keys(TIPOLD).filter((k) => porK[k]);
+  const caja = (lbl, n, t, cl, flt) => '<button type="button" class="ldc ' + cl + '"' + (flt ? ' data-flt="' + h(flt) + '"' : '') + '><span>' + h(lbl) + '</span><b>' + money(t) + '</b><small>' + n + (n === 1 ? ' documento' : ' documentos') + '</small></button>';
+  const hm = (x) => (x.f && x.f !== hoyISO() ? fechaTxt(x.f) + ' ' : '') + (x.ts ? new Date(x.ts).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }) : '');
+  const fila = (x, i) => '<button type="button" class="ldf" data-i="' + i + '" data-k="' + x.k + '" data-fp="' + h(x.fp || '—') + '"><span class="ldt ' + TIPOLD[x.k][2] + '">' + TIPOLD[x.k][1] + '</span>' +
+    '<span class="ldn"><b>' + h(x.num) + '</b><small>' + hm(x) + '</small></span><span class="ldcli">' + h(x.cli) + '<small>' + h(x.ven) + '</small></span><span class="ldfp">' + h(x.fp) + '</span><span class="ldm' + (x.m < 0 ? ' neg' : '') + '">' + money(x.m) + '</span></button>';
+  const fps = Object.keys(porF);
+  const m = modal({ title: titulo, wide: true, cls: 'ldmod',
+    body: '<div class="ldcs">' + ks.map((k) => caja(TIPOLD[k][0], porK[k].n, porK[k].t, TIPOLD[k][2], 'k:' + k)).join('') + caja('Total', items.length, tot, 'tot', '') + '</div>' +
+      (fps.length > 1 ? '<div class="ldfps"><span>Por forma de pago:</span>' + fps.map((f) => '<button type="button" class="chip" data-flt="f:' + h(f) + '">' + h(f) + ' <b>' + money(porF[f].t) + '</b> <small>(' + porF[f].n + ')</small></button>').join('') + '</div>' : '') +
+      (items.length ? '<div class="ldh"><span></span><span>Documento</span><span>Cliente / proveedor</span><span>Forma de pago</span><span>Total</span></div><div class="ldl">' + items.map(fila).join('') + '</div><div class="ldpie" id="ldPie"></div>'
+        : '<p class="muted" style="text-align:center;padding:24px">No hay documentos.</p>'),
+    foot: '<button class="btn" data-x>Cerrar</button>' + (ir ? '<button class="btn c3d ' + ir.cl + '" id="ldIr">' + ic(ir.ic) + h(ir.btn) + '</button>' : '') });
+  let flt = '';
+  const aplicar = () => {
+    let n = 0, t = 0;
+    m.qa('.ldf').forEach((b) => { const ok = !flt || (flt[0] === 'k' ? b.dataset.k === flt.slice(2) : b.dataset.fp === flt.slice(2)); b.classList.toggle('hide', !ok); if (ok) { n++; t += items[+b.dataset.i].m; } });
+    m.qa('[data-flt]').forEach((b) => b.classList.toggle('on', !!flt && b.dataset.flt === flt));
+    m.qa('.ldc.tot').forEach((b) => b.classList.toggle('on', !flt));
+    if (m.q('#ldPie')) m.q('#ldPie').innerHTML = flt ? 'Mostrando <b>' + n + '</b> de ' + items.length + ' · ' + money(r2(t)) + ' <button class="btn sm" id="ldVer">Ver todos</button>' : '';
+    if (m.q('#ldVer')) m.q('#ldVer').onclick = () => { flt = ''; aplicar(); };
+  };
+  m.qa('.ldc').forEach((b) => { b.onclick = () => { const f = b.dataset.flt || ''; flt = flt === f ? '' : f; aplicar(); }; });
+  m.qa('.ldfps .chip').forEach((b) => { b.onclick = () => { const f = b.dataset.flt; flt = flt === f ? '' : f; aplicar(); }; });
+  m.qa('.ldf').forEach((b) => { b.onclick = () => { const x = items[+b.dataset.i]; if (x.c) { m.close(); verCompra(x.c); } else if (x.d) { m.close(); verDocumento(x.d); } }; });
+  if (m.q('#ldIr')) m.q('#ldIr').onclick = () => { m.close(); ir.go(); };
+  aplicar();
+}
+/* Clic en las tarjetas de los reportes (k[3] = función que abre su detalle) */
+let KPIDET = [];
+document.addEventListener('click', (e) => { const k = e.target.closest && e.target.closest('.kpi[data-kd]'); if (k && KPIDET[+k.dataset.kd]) KPIDET[+k.dataset.kd](); });
 
 function pgDocs(){
   const prm = new URLSearchParams((location.hash.split('?')[1]) || '');
@@ -4860,10 +4900,11 @@ function pgReportes(){
     const so = RSORT[def[0]];
     if (R.cab && R.filas && R.filas.length > 1) { R._so = so; R._ord = ordenarRep(R, so);
       if (so && R.raw && R.raw.length === R.filas.length) R.raw = R._ord.map((i) => R.raw[i]); }
+    KPIDET = (R.kpis || []).map((k) => (typeof k[3] === 'function' ? k[3] : null));
     ultimo = Object.assign({ nombre: def[1], titulo: def[1] + (sinPeriodo ? '' : ' · ' + F.txt) }, R);
     if (ultimo.raw == null && R._ord && so) ultimo.filasExp = R._ord.map((i) => R.filas[i]);
     $('rOut').innerHTML = '<h3 style="margin:2px 0 10px">' + h(ultimo.titulo) + (F.vend && !sinPeriodo ? ' · ' + h(nomVend(F.vend)) : '') + (RO.cat && (def[6] || []).includes('cat') ? ' · ' + h(RO.cat) : '') + '</h3>' +
-      (R.kpis ? '<div class="kpis" style="margin-bottom:12px">' + R.kpis.map((k, i) => '<div class="kpi ' + (i === 0 ? 'gold' : '') + '"><span>' + h(k[0]) + '</span><b>' + k[1] + '</b>' + (k[2] ? '<small>' + h(k[2]) + '</small>' : '') + '</div>').join('') + '</div>' : '') +
+      (R.kpis ? '<div class="kpis" style="margin-bottom:12px">' + R.kpis.map((k, i) => '<div class="kpi ' + (i === 0 ? 'gold' : '') + (k[3] ? ' kpic" data-kd="' + i + '" role="button" title="Ver el detalle"' : '"') + '><span>' + h(k[0]) + '</span><b>' + k[1] + '</b>' + (k[2] ? '<small>' + h(k[2]) + '</small>' : '') + (k[3] ? '<em>Ver detalle ›</em>' : '') + '</div>').join('') + '</div>' : '') +
       (R.html || '') + (R.cab && R._ord ? barraOrden(R, so) : '') + (R.cab ? tablaRep(R) : '');
     if (R.after) R.after($('rOut'));
   };
@@ -5075,11 +5116,13 @@ const REP = {
     const ingresoEf = porFp.ef + abFp.ef;
     const vAnf = vs.filter((v) => v.fp === 'anf'); const nc = vs.filter((v) => v.tp === 'C');
     const comp = puede('compras') ? vivos('com').filter((c) => !c.an && enRango(c.f || fechaISO(new Date(c.ts)), F)) : [];
+    const tit = F.txt + (F.vend ? ' · ' + nomVend(F.vend) : '');
+    const det = (nom, fp) => () => verListaDocs(nom + ' · ' + tit, vs.filter((v) => v.fp === fp).map(itemVta).concat(fp === 'cr' ? [] : abonos.filter(({ a }) => a.fp === fp).map(({ v, a }) => itemAbono(v, a))));
     return {
-      kpis: [['Efectivo a entregar', money(ingresoEf), 'Ventas ' + money(porFp.ef) + ' + abonos ' + money(abFp.ef)], ['Transferencias', money(porFp.tr + abFp.tr)], ['Tarjeta', money(porFp.tj + (abFp.tj || 0))], ['Ventas a crédito', money(porFp.cr)],
-        ['Facturado en Anfibus', money(vAnf.reduce((s, v) => s + v.tot, 0)), vAnf.filter((v) => v.tp === 'F').length + ' fact. · ' + vAnf.filter((v) => v.tp === 'N').length + ' N/V (pago según Anfibus)'],
-        ['Notas de crédito', money(Math.abs(nc.reduce((s, v) => s + v.tot, 0))), nc.length + ' documentos'], ...(puede('compras') ? [['Compras', money(comp.reduce((s, c) => s + (Number(c.tot) || 0), 0)), comp.length + ' compras']] : []),
-        ['Total vendido', money(vs.reduce((s, v) => s + v.tot, 0)), vs.length + ' documentos'], ['Anulados', String(an.length), money(an.reduce((s, v) => s + v.tot, 0))]],
+      kpis: [['Efectivo a entregar', money(ingresoEf), 'Ventas ' + money(porFp.ef) + ' + abonos ' + money(abFp.ef), det('Efectivo a entregar', 'ef')], ['Transferencias', money(porFp.tr + abFp.tr), '', det('Transferencias', 'tr')], ['Tarjeta', money(porFp.tj + (abFp.tj || 0)), '', det('Tarjeta', 'tj')], ['Ventas a crédito', money(porFp.cr), '', det('Ventas a crédito', 'cr')],
+        ['Facturado en Anfibus', money(vAnf.reduce((s, v) => s + v.tot, 0)), vAnf.filter((v) => v.tp === 'F').length + ' fact. · ' + vAnf.filter((v) => v.tp === 'N').length + ' N/V (pago según Anfibus)', () => verListaDocs('Facturado en Anfibus · ' + tit, vAnf.map(itemVta))],
+        ['Notas de crédito', money(Math.abs(nc.reduce((s, v) => s + v.tot, 0))), nc.length + ' documentos', () => verListaDocs('Notas de crédito · ' + tit, nc.map(itemVta))], ...(puede('compras') ? [['Compras', money(comp.reduce((s, c) => s + (Number(c.tot) || 0), 0)), comp.length + ' compras', () => verListaDocs('Compras · ' + tit, comp.map(itemCom))]] : []),
+        ['Total vendido', money(vs.reduce((s, v) => s + v.tot, 0)), vs.length + ' documentos', () => verListaDocs('Total vendido · ' + tit, vs.map(itemVta))], ['Anulados', String(an.length), money(an.reduce((s, v) => s + v.tot, 0)), () => verListaDocs('Anulados · ' + tit, an.map(itemAnul))]],
       cab: ['Hora', 'Documento', 'Cliente', 'Vendedor', 'Forma', 'Total'], num: [5], fmt: { 5: M$ },
       filas: vs.sort((a, b) => a.ts - b.ts).map((v) => [fechaTxt(v.f) + ' ' + horaTxt(v.ts), docNom(v) + ' ' + v.num, h(nomCli(v)), h(vendDe(v)), FPREP[v.fp] || '', v.tot])
         .concat(abonos.map(({ v, a }) => [fechaTxt(a.f), 'Abono a ' + v.num, h(nomCli(v)), h(nomVend(a.v)), FPAGO[a.fp], a.m])),
