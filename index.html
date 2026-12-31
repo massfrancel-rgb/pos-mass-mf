@@ -726,7 +726,7 @@ tr.dk-F td{background:#EEF4FF}tr.dk-N td{background:#EEF8F1}tr.dk-C td{backgroun
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31j';
+const APP_VER = '2026-12-31k';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -2223,7 +2223,7 @@ function pgDocs(){
     $('dRes').innerHTML = '<b>' + l.length + '</b> compras · ' + h(F.txt) + ' · Comprado: <b>' + money(tot) + '</b>';
     $('dList').innerHTML = l.length ? l.slice(0, 300).map((c) => '<div class="li ' + (c.an ? 'dk-X' : 'dk-K') + '" data-com="' + h(c.id) + '"><div class="grow"><div class="t">' + (c.td === 'ND' ? 'Nota de débito ' : 'Compra ') + h(c.num || '') +
       (c.an ? ' <span class="badge warn">Anulada</span>' : '') + (c.anf ? ' <span class="badge info">Anfibus</span>' : '') + '</div>' +
-      '<div class="s">' + fechaTxt(c.f) + ' · ' + h(nomProv(c.pr)) + ' · ' + (c.it || []).length + ' productos · ' + FPCOM(c) + (c.venc && !c.an ? ' · vence ' + fechaTxt(c.venc) : '') + '</div></div>' +
+      '<div class="s">' + fechaTxt(c.f) + ' · ' + h(nomProv(c.pr)) + ' · ' + (c.it || []).length + ' productos · ' + FPCOM(c) + (c.venc && c.venc > c.f && !c.an ? ' · vence ' + fechaTxt(c.venc) : '') + '</div></div>' +
       '<div class="v" style="' + (c.an ? 'text-decoration:line-through;opacity:.5' : '') + '">' + money(c.tot) + '</div></div>').join('') +
       (l.length > 300 ? '<div class="empty small">Se muestran las 300 más recientes. Usa el buscador o el período.</div>' : '') : '<div class="empty"><b>Sin compras</b>Cambia el período o los filtros.</div>';
   };
