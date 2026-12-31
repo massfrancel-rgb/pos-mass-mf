@@ -720,7 +720,7 @@ tr.dk-F td{background:#EEF4FF}tr.dk-N td{background:#EEF8F1}tr.dk-C td{backgroun
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31g';
+const APP_VER = '2026-12-31h';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -1215,7 +1215,22 @@ async function limpiarAnfExcel(){
   const quitar = []; S.vta.forEach((v) => { if (!v._d && v.anf && !v.asrv && srv.has(clave(v))) quitar.push(Object.assign({}, v, { _d: 1 })); });
   if (quitar.length) { await putMuchos('vta', quitar); console.log('Ventas de Anfibus por Excel reemplazadas por las del servidor:', quitar.length); }
 }
-document.addEventListener('datos-nube', () => { setTimeout(limpiarAnfExcel, 3000); });
+document.addEventListener('datos-nube', () => { setTimeout(limpiarAnfExcel, 3000); setTimeout(unificarClientes, 5000); });
+/* Clientes de Anfibus (los envía el servidor con anf:1 e id 'cl'+RUC): si en el POS hay otro cliente con la misma
+   cédula/RUC, se pasan sus datos que falten al de Anfibus y se borra el repetido. Lo hace un solo equipo (administrador). */
+let unifCliHecho = 0;
+async function unificarClientes(){
+  if (!esAdmin() || Date.now() - unifCliHecho < 600000) return;
+  const anf = new Map(); S.cli.forEach((c) => { if (!c._d && c.anf && c.ruc) anf.set(c.ruc, c); });
+  if (!anf.size) return; unifCliHecho = Date.now();
+  const cambia = new Map(), quitar = [];
+  S.cli.forEach((c) => { if (c._d || c.anf || !c.ruc) return; const a = anf.get(c.ruc); if (!a || a.id === c.id) return;
+    const b = cambia.get(a.id) || Object.assign({}, a); let mod = false;
+    ['tel', 'correo', 'dir'].forEach((k) => { if (!b[k] && c[k]) { b[k] = c[k]; mod = true; } });
+    if (mod) cambia.set(a.id, b); quitar.push(Object.assign({}, c, { _d: 1 })); });
+  if (cambia.size) await putMuchos('cli', Array.from(cambia.values()));
+  if (quitar.length) { await putMuchos('cli', quitar); console.log('Clientes repetidos unificados con los de Anfibus:', quitar.length); }
+}
 
 /* =====================================================================
    INTERFAZ: ventanas, navegación, inicio de sesión, escáner
@@ -3782,8 +3797,8 @@ function pgTerceros(t){
   // resumen de compras/ventas por tercero, calculado una sola vez (más rápido con miles de documentos)
   const RES = new Map();
   if (esP) vivos('com').forEach((x) => { if (x.an) return; const o = RES.get(x.pr) || { n: 0, tot: 0, sal: 0 }; o.n++; o.tot += x.tot || 0; RES.set(x.pr, o); });
-  else vivos('vta').forEach((x) => { if (!x.cli || !x.cli.id || x.an || x.tp === 'P') return; const o = RES.get(x.cli.id) || { n: 0, tot: 0, sal: 0 }; o.n++; o.tot += x.tot || 0; o.sal += saldo(x); RES.set(x.cli.id, o); });
-  const resumen = (c) => RES.get(c.id) || { n: 0, tot: 0, sal: 0 };
+  else vivos('vta').forEach((x) => { if (!x.cli || x.an || x.tp === 'P') return; const k = x.cli.ruc || x.cli.id; if (!k) return; const o = RES.get(k) || { n: 0, tot: 0, sal: 0 }; o.n++; o.tot += x.tot || 0; o.sal += saldo(x); RES.set(k, o); });
+  const resumen = (c) => RES.get(esP ? c.id : (c.ruc || c.id)) || { n: 0, tot: 0, sal: 0 };
   const SEL = new Set(); let vis = [];
   const marcarSel = () => { if (esP) return; const n = SEL.size; $('tSelN').innerHTML = n ? '<b>' + n + '</b> seleccionado' + (n > 1 ? 's' : '') : ''; $('tSelX').hidden = !n; $('tWA').innerHTML = ic('wa') + 'Mensaje WhatsApp' + (n ? ' (' + n + ')' : '');
     const vv = vis.slice(0, 400); $('tAll').checked = vv.length > 0 && vv.every((c) => SEL.has(c.id)); };
@@ -3793,9 +3808,9 @@ function pgTerceros(t){
     vis = l;
     $('tRes').textContent = l.length + ' registros' + (esP ? '' : (l.length > 400 ? ' · se muestran 400' : '') + ' · marcar todos');
     $('tList').innerHTML = l.slice(0, 400).map((c) => { const r = resumen(c); const wa = telWA(c.tel);
-      return '<div class="li cli3" data-id="' + h(c.id) + '">' + (esP ? '' : '<label class="wachk" data-chk><input type="checkbox" data-sel="' + h(c.id) + '"' + (SEL.has(c.id) ? ' checked' : '') + (wa ? '' : ' disabled title="Sin teléfono"') + '></label>') +
+      return '<div class="li cli3" data-id="' + h(c.id) + '">' + (esP ? '' : '<label class="wachk" data-chk><input type="checkbox" data-sel="' + h(c.id) + '"' + (SEL.has(c.id) ? ' checked' : '') + '></label>') +
         '<div class="grow cli-a"><div class="t">' + h(c.nombre) + (r.sal > 0 ? ' <span class="badge info">Debe ' + money(r.sal) + '</span>' : '') + '</div><div class="s">' + h(c.ruc || 'Sin cédula/RUC') + '</div></div>' +
-        '<div class="cli-d"><span>' + ic('wa') + (c.tel ? h(c.tel) : '<em>Sin teléfono</em>') + '</span><span>' + ic('mail') + (c.correo ? h(c.correo) : '<em>Sin correo</em>') + '</span><span>' + ic('home') + (c.dir ? h(c.dir) : '<em>Sin dirección</em>') + '</span></div>' +
+        '<div class="cli-d"><span>' + ic('wa') + (c.tel ? h(c.tel) + (c.tel2 ? ' <em>· ' + h(c.tel2) + '</em>' : '') : '<em>Sin teléfono</em>') + '</span><span>' + ic('mail') + (c.correo ? h(c.correo) : '<em>Sin correo</em>') + '</span><span>' + ic('home') + (c.dir ? h(c.dir) : '<em>Sin dirección</em>') + '</span></div>' +
         (esP ? '' : (wa ? '<button class="btn sm c3d cv icon wa1" data-wa="' + h(c.id) + '" title="Enviar WhatsApp a ' + h(c.nombre) + '">' + ic('wa') + '</button>' : '<span class="wa1"></span>')) +
         '<div class="v">' + money(r.tot) + '<div class="small muted" style="font-weight:400">' + r.n + (esP ? ' compras' : ' ventas') + '</div></div></div>'; }).join('') ||
       '<div class="empty"><b>Sin registros</b>' + (esP ? 'Agrega tus proveedores.' : 'Los clientes se crean al vender o aquí.') + '</div>';
@@ -3807,7 +3822,7 @@ function pgTerceros(t){
     const w1 = e.target.closest('[data-wa]'); if (w1) { mensajeWA([S[t].get(w1.dataset.wa)]); return; }
     const d = e.target.closest('[data-id]'); if (d) verTercero(t, S[t].get(d.dataset.id)); };
   if (!esP) {
-    $('tAll').onchange = (e) => { vis.slice(0, 400).forEach((c) => { if (!telWA(c.tel)) return; if (e.target.checked) SEL.add(c.id); else SEL.delete(c.id); }); pintar(); marcarSel(); };
+    $('tAll').onchange = (e) => { vis.slice(0, 400).forEach((c) => { if (e.target.checked) SEL.add(c.id); else SEL.delete(c.id); }); pintar(); marcarSel(); };
     $('tSelX').onclick = () => { SEL.clear(); pintar(); marcarSel(); };
     $('tWA').onclick = () => { if (!SEL.size) return toast('Marca la casilla de los clientes a los que quieres escribir, o usa el botón verde de cada cliente.', true); mensajeWA(Array.from(SEL).map((id) => S.cli.get(id)).filter(Boolean)); };
   }
@@ -3816,8 +3831,10 @@ function pgTerceros(t){
 const pgClientes = () => pgTerceros('cli');
 /** Mensaje de WhatsApp a uno o varios clientes. WhatsApp abre un chat por cliente: se envían uno por uno */
 function mensajeWA(clis){
+  const sinTel = clis.filter((c) => c && !telWA(c.tel)).length;
   clis = clis.filter((c) => c && telWA(c.tel));
-  if (!clis.length) return toast('Ese cliente no tiene teléfono.', true);
+  if (!clis.length) return toast(sinTel > 1 ? 'Ninguno de los ' + sinTel + ' clientes marcados tiene celular registrado.' : 'Ese cliente no tiene celular registrado.', true);
+  if (sinTel) toast(sinTel + (sinTel > 1 ? ' clientes no tienen' : ' cliente no tiene') + ' celular: se omiten.');
   const PL = ls.get('waPlantilla', 'Hola {nombre}, le saludamos de MASS FERRETERÍA. ');
   const m = modal({ title: clis.length === 1 ? 'WhatsApp a ' + clis[0].nombre : 'WhatsApp a ' + clis.length + ' clientes', wide: clis.length > 1,
     body: '<label class="fdl">Mensaje<textarea class="in" id="waTx" rows="5" style="resize:vertical">' + h(PL) + '</textarea></label>' +
@@ -3838,7 +3855,7 @@ const pgProveedores = () => pgTerceros('prov');
 
 function verTercero(t, c){
   const esP = t === 'prov';
-  const docs = esP ? vivos('com').filter((x) => x.pr === c.id) : vivos('vta').filter((x) => x.cli && x.cli.id === c.id);
+  const docs = esP ? vivos('com').filter((x) => x.pr === c.id) : vivos('vta').filter((x) => x.cli && (x.cli.id === c.id || (c.ruc && x.cli.ruc === c.ruc)));
   docs.sort((a, b) => (b.ts || 0) - (a.ts || 0));
   const deuda = esP ? vivos('com').filter((x) => x.pr === c.id && !x.an && x.fp === 'cr').reduce((s2, x) => s2 + x.tot, 0) : 0;
   const det = esP ? '<div class="grid2" style="margin-bottom:10px"><div class="card" style="padding:10px 12px">' +
