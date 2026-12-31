@@ -603,11 +603,15 @@ nav#bottom a.on{color:var(--gold-ink)}
 .ini{display:flex;flex-direction:column;gap:14px;max-width:980px;margin:0 auto}
 .ini-hola h2{margin:0;font-size:24px}.ini-hola span{color:var(--muted);font-size:14px}
 .ini-ks{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.ini-k{border-radius:14px;padding:14px 12px;text-align:center;color:#fff;background:#1f2a44;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.ini-k{border:0;font:inherit;cursor:pointer;border-radius:14px;padding:14px 12px 10px;text-align:center;color:#fff;background:#1f2a44;box-shadow:0 4px 12px rgba(0,0,0,.12);transition:transform .1s}.ini-k:hover{transform:translateY(-2px)}.ini-k:active{transform:translateY(1px)}
+.ini-k em{display:block;font-style:normal;font-size:11.5px;font-weight:700;opacity:.8;margin-top:4px}
+.inid-t{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg2,#f3f1ec);margin-bottom:8px;font-size:13.5px}.inid-t>b{font-size:22px;font-family:var(--font-display)}
+.inid-l{display:flex;flex-direction:column}.inid-f{display:flex;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line,#e6e2d9);background:none;padding:10px 4px;font:inherit;color:inherit;cursor:pointer}.inid-f:hover{background:rgba(0,0,0,.03)}.inid-f small{display:block;color:var(--muted);font-size:12px}.inid-r{text-align:right;white-space:nowrap}
 .ini-k b{display:block;font-size:26px;font-family:var(--font-display);font-weight:800;line-height:1.1}.ini-k span{font-size:13px;opacity:.9}
 .ini-k.k1{background:linear-gradient(135deg,#1F9D55,#137a40)}.ini-k.k2{background:linear-gradient(135deg,#2F6FED,#1d4fc0)}.ini-k.k3{background:linear-gradient(135deg,#3A4256,#232838)}.ini-k.k4{background:linear-gradient(135deg,#C98A12,#9c6a08)}
 .ini-t{margin:2px 0 0;font-size:16px}
-.ini-as{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.ini-as{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.ini-a.on i{outline:3px solid #F5C451;outline-offset:2px}
 .ini-a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--fg);font-weight:700;font-size:13.5px}
 .ini-a i{display:flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:16px;background:linear-gradient(var(--c1),var(--c2));box-shadow:0 3px 0 var(--c3),0 6px 12px rgba(0,0,0,.15);color:#fff}
 .ini-a i svg{width:30px;height:30px}.ini-a:active i{transform:translateY(2px);box-shadow:0 1px 0 var(--c3)}
@@ -618,12 +622,12 @@ nav#bottom a.on{color:var(--gold-ink)}
 .ini-bv small{font-weight:800;font-size:14px;margin-bottom:3px}.ini-bv i{display:block;width:100%;border-radius:8px 8px 0 0}
 .ini-bv i.b1{background:#F08A7E}.ini-bv i.b2{background:#7FD3A0}.ini-bv i.b3{background:#86C5F5}
 .ini-b b{font-size:12.5px}.ini-b span{font-size:12.5px;color:var(--muted);font-weight:700}
-@media (max-width:640px){.ini-ks{grid-template-columns:1fr 1fr}.ini-k b{font-size:22px}.ini-a i{width:54px;height:54px}.ini-a{font-size:12px}}
+@media (max-width:640px){.ini-ks{grid-template-columns:1fr 1fr}.ini-k b{font-size:22px}.ini-as{grid-template-columns:repeat(3,1fr);row-gap:14px}.ini-a i{width:56px;height:56px}.ini-a{font-size:12.5px}}
 .ini-cot{display:flex;align-items:center;gap:12px;padding:12px 14px;text-decoration:none;color:var(--fg);border-left:5px solid #8A3FD1}
 .ini-cot i{display:flex;width:42px;height:42px;border-radius:12px;align-items:center;justify-content:center;background:linear-gradient(#A26BEF,#6D35C9);color:#fff;flex:none}.ini-cot i svg{width:24px;height:24px}
 .ini-cot b{display:block;font-size:16px}.ini-cot span{font-size:13px;color:var(--muted)}.ini-cot em{font-style:normal;font-weight:800;color:#6D35C9;white-space:nowrap}
 .cotnote{display:flex;gap:10px;align-items:center;margin:0 0 10px;border-left:5px solid #8A3FD1;background:#F4ECFF}.cotnote svg{width:22px;height:22px;flex:none;color:#6D35C9}
-@media (max-width:420px){nav#bottom a{font-size:10.5px;padding-left:0;padding-right:0}nav#bottom a svg{width:21px;height:21px}}
+@media (max-width:420px){nav#bottom a{font-size:10px;padding-left:0;padding-right:0;letter-spacing:0}nav#bottom a svg{width:34px;height:28px;padding:4px 6px;border-radius:9px}}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -684,7 +688,7 @@ nav#bottom a.on{color:var(--gold-ink)}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31c';
+const APP_VER = '2026-12-31d';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -1994,7 +1998,7 @@ function pgInicio(){
   const ventas = r2(vs.reduce((t, x) => t + (x.tp === 'C' ? -x.tot : x.tot), 0));
   // cobros de hoy: ventas de contado + abonos a ventas a crédito recibidos hoy
   const contado = vs.filter((x) => x.tp !== 'C' && x.fp !== 'cr');
-  const abonos = []; vivos('vta').forEach((x) => (x.ab || []).forEach((a) => { if (a.fp !== 'nc' && a.f === hoy && (todos || a.v === USR.id)) abonos.push(a); }));
+  const abonos = []; vivos('vta').forEach((x) => (x.ab || []).forEach((a) => { if (a.fp !== 'nc' && a.f === hoy && (todos || a.v === USR.id)) abonos.push(Object.assign({ doc: x }, a)); }));
   const cobros = r2(contado.reduce((t, x) => t + x.tot, 0) + abonos.reduce((t, a) => t + (Number(a.m) || 0), 0));
   // cartera: ventas a crédito con saldo
   const en7 = fechaISO(new Date(Date.now() + 7 * 864e5));
@@ -2003,23 +2007,53 @@ function pgInicio(){
     const g = !x.venc ? 'pend' : x.venc < hoy ? 'venc' : x.venc <= en7 ? 'porv' : 'pend'; G[g].n++; G[g].s = r2(G[g].s + sal); });
   const maxN = Math.max(1, G.pend.n, G.porv.n, G.venc.n);
   const hora = new Date().getHours(); const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
-  const tarj = (val, txt, cl) => '<div class="ini-k ' + cl + '"><b>' + val + '</b><span>' + txt + '</span></div>';
+  const tarj = (val, txt, cl, k) => '<button type="button" class="ini-k ' + cl + '" data-k="' + k + '"><b>' + val + '</b><span>' + txt + '</span><em>Ver detalle ›</em></button>';
   const atajo = (href, icn, txt, cl, id) => '<a class="ini-a ' + cl + '" href="' + href + '"' + (id ? ' id="' + id + '"' : '') + '><i>' + ic(icn) + '</i><span>' + txt + '</span></a>';
   const barra = (k, txt, cl) => '<div class="ini-b"><div class="ini-bv"><small>' + G[k].n + '</small><i class="' + cl + '" style="height:' + Math.max(4, Math.round(G[k].n / maxN * 100)) + '%"></i></div><b>' + txt + '</b><span>' + money(G[k].s) + '</span></div>';
   v.innerHTML = '<div class="ini">' +
     '<div class="ini-hola"><h2>' + saludo + ', ' + h(String(USR.nombre || '').split(' ')[0]) + '</h2><span>Tu resumen de hoy · ' + fechaTxt(hoy) + (todos ? '' : ' · solo tus ventas') + '</span></div>' +
-    '<div class="ini-ks">' + tarj(money(ventas), 'Ventas', 'k1') + tarj(money(cobros), 'Cobros', 'k2') + tarj(vs.filter((x) => x.tp !== 'C').length, 'Cantidad ventas', 'k3') + tarj(contado.length + abonos.length, 'Cantidad cobros', 'k4') + '</div>' +
+    '<div class="ini-ks">' + tarj(money(ventas), 'Ventas', 'k1', 'ven') + tarj(money(cobros), 'Cobros', 'k2', 'cob') + tarj(vs.filter((x) => x.tp !== 'C').length, 'Cantidad ventas', 'k3', 'cven') + tarj(contado.length + abonos.length, 'Cantidad cobros', 'k4', 'ccob') + '</div>' +
     (() => { const cs = vivos('vta').filter((x) => x.tp === 'P' && x.cot && !x.an && mias(x)); const ab = cs.filter((x) => !x.cv); const mes = cs.filter((x) => x.f >= hoy.slice(0, 8) + '01');
       return '<a class="card ini-cot" href="#docs?tp=Q"><i>' + ic('doc') + '</i><div class="grow"><b>Cotizaciones</b><span>' + ab.length + ' abiertas · ' + money(ab.reduce((t, x) => t + x.tot, 0)) + ' · ' + mes.length + ' este mes · ' + cs.filter((x) => x.cv).length + ' convertidas en venta</span></div><em>Ver todas ›</em></a>'; })() +
     '<h3 class="ini-t">Atajos</h3><div class="ini-as">' +
-      atajo('#vender', 'doc', 'Cotizar', 'cp', 'iniCot') + atajo('#docs', 'receipt', 'Recibos', 'cb') + atajo('#vender', 'cart', 'Vender', 'cv', 'iniVen') +
+      atajo('#vender', 'doc', 'Cotizar', 'cp', 'iniCot') + atajo('#docs', 'receipt', 'Recibos', 'cb') + atajo('#', 'wallet', 'Cobros', 'cy', 'iniCob') + atajo('#vender', 'cart', 'Vender', 'cv', 'iniVen') +
       (puede('compras') ? atajo('#compras', 'truck', 'Compras', 'co') : atajo('#inv', 'box', 'Productos', 'co')) + atajo('#rep?r=caja', 'cash', 'Caja', 'ct') + '</div>' +
-    '<div class="card ini-c"><div class="row" style="justify-content:space-between;align-items:center"><h3 class="ini-t" style="margin:0">Cobros (ventas a crédito)</h3><a href="#docs?est=cxc" class="small" style="font-weight:700">Ver más…</a></div>' +
+    '<div class="card ini-c' + (ls.get('iniCob', false) ? '' : ' hide') + '" id="iniCobBox"><div class="row" style="justify-content:space-between;align-items:center"><h3 class="ini-t" style="margin:0">Cobros (ventas a crédito)</h3><span class="row" style="gap:12px"><a href="#docs?est=cxc" class="small" style="font-weight:700">Ver más…</a><button class="btn sm ghost icon" id="iniCobX" title="Ocultar">' + ic('x') + '</button></span></div>' +
       '<div class="ini-bs">' + barra('pend', 'Pendientes', 'b1') + barra('porv', 'Por vencer (7 días)', 'b2') + barra('venc', 'Vencidos', 'b3') + '</div>' +
       '<p class="small muted" style="margin:6px 0 0">Total por cobrar: <b>' + money(r2(G.pend.s + G.porv.s + G.venc.s)) + '</b></p></div>' +
     '</div>';
   $('iniCot').onclick = (e) => { e.preventDefault(); if (!CART.cot && CART.it.length && !confirm('Tienes una venta en curso. ¿Empezar una cotización nueva? (la venta se vacía)')) return; if (!CART.cot) { CART = cartNuevo(); CART.cot = true; CART.tp = 'P'; guardarCart(); } irA('vender'); };
   $('iniVen').onclick = (e) => { e.preventDefault(); if (CART.cot) { CART = cartNuevo(); guardarCart(); } irA('vender'); };
+  const cobBox = $('iniCobBox'), togCob = (on) => { cobBox.classList.toggle('hide', !on); $('iniCob').classList.toggle('on', on); ls.set('iniCob', on); if (on) cobBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+  $('iniCob').classList.toggle('on', !cobBox.classList.contains('hide'));
+  $('iniCob').onclick = (e) => { e.preventDefault(); togCob(cobBox.classList.contains('hide')); };
+  $('iniCobX').onclick = () => togCob(false);
+  qsa('.ini-k', v).forEach((b) => { b.onclick = () => detalleInicio(b.dataset.k, vs, contado, abonos); });
+}
+/** Detalle de las tarjetas de Inicio: ventas o cobros de hoy, con acceso a cada documento */
+function detalleInicio(k, vs, contado, abonos){
+  const esCob = k === 'cob' || k === 'ccob';
+  const fila = (d, txt, monto, hora) => '<button type="button" class="inid-f" data-id="' + h(d.id) + '"><span class="grow"><b>' + h(txt) + '</b><small>' + h(nomCli(d)) + ' · ' + h(vendDe(d) || '') + '</small></span><span class="inid-r"><b>' + money(monto) + '</b><small>' + hora + '</small></span></button>';
+  const hm = (ts) => ts ? new Date(ts).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }) : '';
+  let filas = [], tot = 0, res = '';
+  if (!esCob) {
+    const l = vs.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    filas = l.map((d) => fila(d, docNom(d) + ' ' + d.num, d.tp === 'C' ? -d.tot : d.tot, hm(d.ts)));
+    tot = l.reduce((t, d) => t + (d.tp === 'C' ? -d.tot : d.tot), 0);
+    const nF = l.filter((d) => d.tp === 'F').length, nN = l.filter((d) => d.tp === 'N').length, nC = l.filter((d) => d.tp === 'C').length;
+    res = nF + ' facturas · ' + nN + ' notas de venta' + (nC ? ' · ' + nC + ' notas de crédito' : '');
+  } else {
+    const l = contado.map((d) => ({ d, txt: docNom(d) + ' ' + d.num + ' · ' + nomFp(d), m: d.tot, ts: d.ts })).concat(abonos.map((a) => ({ d: a.doc, txt: 'Abono a ' + a.doc.num + ' · ' + (FPAGO[a.fp] || a.fp || 'Abono'), m: Number(a.m) || 0, ts: a.ts }))).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    filas = l.map((x) => fila(x.d, x.txt, x.m, hm(x.ts)));
+    tot = l.reduce((t, x) => t + x.m, 0);
+    const pf = {}; l.forEach((x) => { const n = x.txt.split(' · ').pop(); pf[n] = r2((pf[n] || 0) + x.m); });
+    res = contado.length + ' ventas de contado · ' + abonos.length + ' abonos<br>' + Object.keys(pf).map((n) => n + ': <b>' + money(pf[n]) + '</b>').join(' · ');
+  }
+  const m = modal({ title: esCob ? 'Cobros de hoy' : 'Ventas de hoy', wide: true,
+    body: '<div class="inid-t"><span>' + res + '</span><b>' + money(r2(tot)) + '</b></div>' + (filas.length ? '<div class="inid-l">' + filas.join('') + '</div>' : '<p class="muted" style="text-align:center;padding:20px">Todavía no hay ' + (esCob ? 'cobros' : 'ventas') + ' hoy.</p>'),
+    foot: '<button class="btn" data-x>Cerrar</button>' + (esCob ? '<button class="btn c3d ct" id="inidIr">' + ic('cash') + 'Ver cierre de caja</button>' : '<button class="btn c3d cb" id="inidIr">' + ic('doc') + 'Ver en Documentos</button>') });
+  m.qa('.inid-f').forEach((b) => { b.onclick = () => { const d = S.vta.get(b.dataset.id); if (d) { m.close(); verDocumento(d); } }; });
+  m.q('#inidIr').onclick = () => { m.close(); if (esCob) { const st = ls.get('f.rep', null); ls.set('f.rep', Object.assign({}, st || {}, { p: 'hoy' })); location.hash = 'rep?r=caja'; } else { const st = ls.get('f.docs', null) || {}; ls.set('f.docs', Object.assign({}, st, { p: 'hoy', d1: hoyISO(), d2: hoyISO() })); location.hash = 'docs'; } };
 }
 
 function pgDocs(){
