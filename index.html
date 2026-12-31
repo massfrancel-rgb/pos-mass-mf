@@ -645,6 +645,21 @@ nav#bottom a.on{color:var(--gold-ink)}
 .ldpie{padding:8px 4px;font-size:13.5px}.ldpie .btn{margin-left:8px}
 @media (max-width:640px){.ldcs{grid-template-columns:1fr 1fr}.ldc.tot{grid-column:1/-1}.ldc b{font-size:19px}.ldh{display:none}.ldl{border-top:1px solid var(--line,#e6e2d9);border-radius:10px}
  .ldf{grid-template-columns:52px 1fr auto;grid-template-areas:"t n m" "t c fp";row-gap:2px}.ldt{grid-area:t}.ldn{grid-area:n}.ldm{grid-area:m}.ldcli{grid-area:c;font-size:12.5px}.ldfp{grid-area:fp;text-align:right;font-size:12px;color:var(--muted)}.ldcli small{display:none}}
+/* Colores suaves por tipo de documento */
+.dk-F{background:#EEF4FF!important}.dk-N{background:#EEF8F1!important}.dk-X{background:#FDECEC!important}.dk-C{background:#FFF1E6!important}.dk-A{background:#FFF8E1!important}.dk-P,.dk-Q{background:#F4EEFC!important}.dk-K{background:#FFF3E8!important}
+.li.dk-F{border-left:5px solid #2F6FED}.li.dk-N{border-left:5px solid #1F9D55}.li.dk-X{border-left:5px solid #D6453D}.li.dk-C{border-left:5px solid #E08A32}.li.dk-P,.li.dk-Q{border-left:5px solid #8A3FD1}
+.li[class*="dk-"]{padding-left:10px;margin:3px 0;border-radius:8px}
+.ldf.dk-F:hover,.li.dk-F:hover{background:#DFEAFF!important}.ldf.dk-N:hover,.li.dk-N:hover{background:#DDF2E4!important}.ldf.dk-X:hover,.li.dk-X:hover{background:#FADADA!important}
+tr.dk-F td{background:#EEF4FF}tr.dk-N td{background:#EEF8F1}tr.dk-C td{background:#FFF1E6}tr.dk-A td{background:#FFF8E1}
+.dkley{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted);margin:2px 0 6px}.dkley i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1px solid rgba(0,0,0,.12)}
+.wabar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.wasel{display:flex;align-items:center;gap:6px;cursor:pointer}.wasel input,.wachk input{width:20px;height:20px;accent-color:#1E8C3A;cursor:pointer}
+.li.cli3{display:grid;grid-template-columns:auto minmax(0,1.3fr) minmax(0,1.6fr) auto 110px;gap:12px}
+.wachk{display:flex;align-items:center;padding:4px}
+.cli-d{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--fg);min-width:0}.cli-d span{display:flex;gap:6px;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cli-d svg{width:14px;height:14px;flex:none;color:var(--muted)}.cli-d em{color:var(--muted);font-style:normal;opacity:.7}
+.walist{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px}.wali{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line)}.wali small{display:block;color:var(--muted)}.wali.ok{background:#EEF8F1}.wast{font-size:12.5px;color:#1E8C3A;font-weight:700;display:flex;gap:4px;align-items:center}.wast svg{width:14px;height:14px}
+@media (max-width:760px){.li.cli3{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"c a v" "c d w"}.wachk{grid-area:c}.cli-a{grid-area:a}.cli-d{grid-area:d}.li.cli3 .v{grid-area:v}.wa1{grid-area:w;justify-self:end}}
+.li.cli3:not(:has(.wachk)){grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) 110px}
+@media (max-width:760px){.li.cli3:not(:has(.wachk)){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"a v" "d d"}}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -705,7 +720,7 @@ nav#bottom a.on{color:var(--gold-ink)}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31f';
+const APP_VER = '2026-12-31g';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -2062,8 +2077,11 @@ const itemVta = (v) => ({ k: v.tp, d: v, num: v.num, cli: nomCli(v), ven: vendDe
 const itemAbono = (v, a) => ({ k: 'A', d: v, num: 'Abono a ' + v.num, cli: nomCli(v), ven: nomVend(a.v) || '', fp: FPAGO[a.fp] || a.fp || '', m: Number(a.m) || 0, ts: a.ts, f: a.f });
 const itemAnul = (v) => ({ k: 'X', d: v, num: docNom(v) + ' ' + v.num, cli: nomCli(v), ven: vendDe(v) || '', fp: 'Anulado', why: (v.an && v.an.m) || '', m: v.tot, ts: v.ts, f: (v.an && v.an.f) || v.f });
 const itemCom = (c) => ({ k: 'K', c, num: c.num || '', cli: (S.prov.get(c.pr) || {}).nombre || '', ven: nomVend(c.v) || '', fp: FPAGO[c.fp] || (c.fp === 'cr' ? 'Crédito' : c.fp || ''), m: Number(c.tot) || 0, ts: c.ts, f: c.f });
+/** Clase de color suave por tipo de documento (factura, nota de venta, anulada...) */
+const clsDoc = (d) => 'dk-' + (d.an ? 'X' : d.tp === 'P' && d.cot ? 'Q' : d.tp);
 const TIPOLD = { F: ['Facturas', 'Fact.', 'tf'], N: ['Notas de venta', 'N/V', 'tn'], C: ['Notas de crédito', 'N/C', 'tc'], P: ['Pedidos', 'Ped.', 'tp'], A: ['Abonos', 'Abono', 'ta'], X: ['Anulados', 'Anul.', 'tx'], K: ['Compras', 'Compra', 'tk'] };
 /** Ventana con casillas de resumen (por tipo y por forma de pago) y la lista de documentos en columnas */
+const leyendaDocs = () => '<div class="dkley"><span><i class="dk-F"></i>Factura</span><span><i class="dk-N"></i>Nota de venta</span><span><i class="dk-X"></i>Anulada</span><span><i class="dk-C"></i>Nota de crédito</span><span><i class="dk-P"></i>Pedido / cotización</span></div>';
 function verListaDocs(titulo, items, ir){
   items = items.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
   const soloX = items.every((x) => x.k === 'X'); const cuenta = (x) => soloX || x.k !== 'X';
@@ -2073,7 +2091,7 @@ function verListaDocs(titulo, items, ir){
   const ks = Object.keys(TIPOLD).filter((k) => porK[k]);
   const caja = (lbl, n, t, cl, flt) => '<button type="button" class="ldc ' + cl + '"' + (flt ? ' data-flt="' + h(flt) + '"' : '') + '><span>' + h(lbl) + '</span><b>' + money(t) + '</b><small>' + n + (n === 1 ? ' documento' : ' documentos') + '</small></button>';
   const hm = (x) => (x.f && x.f !== hoyISO() ? fechaTxt(x.f) + ' ' : '') + (x.ts ? new Date(x.ts).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }) : '');
-  const fila = (x, i) => '<button type="button" class="ldf" data-i="' + i + '" data-k="' + x.k + '" data-fp="' + h(x.fp || '—') + '"><span class="ldt ' + TIPOLD[x.k][2] + '">' + TIPOLD[x.k][1] + '</span>' +
+  const fila = (x, i) => '<button type="button" class="ldf dk-' + x.k + '" data-i=""' + i + '" data-k="' + x.k + '" data-fp="' + h(x.fp || '—') + '"><span class="ldt ' + TIPOLD[x.k][2] + '">' + TIPOLD[x.k][1] + '</span>' +
     '<span class="ldn"><b>' + h(x.num) + '</b><small>' + hm(x) + '</small></span><span class="ldcli">' + h(x.cli) + '<small>' + h(x.ven) + (x.why ? ' · Motivo: ' + h(x.why) : '') + '</small></span><span class="ldfp">' + h(x.fp) + '</span><span class="ldm' + (x.m < 0 ? ' neg' : '') + (x.k === 'X' ? ' tach' : '') + '">' + money(x.m) + '</span></button>';
   const fps = Object.keys(porF);
   const m = modal({ title: titulo, wide: true, cls: 'ldmod',
@@ -2111,7 +2129,7 @@ function pgDocs(){
     '<label class="fdl">Estado<select class="in" id="dEst"><option value="">Todos los estados</option><option value="pend">Pedidos pendientes</option><option value="cxc">Por cobrar</option><option value="an">Anulados</option></select></label>' +
     '<button class="btn" id="dLimp" title="Quitar los filtros de búsqueda">' + ic('x') + 'Limpiar</button></div>' +
     '<datalist id="dlCli">' + Array.from(new Set(vivos('cli').map((c) => c.nombre).filter(Boolean))).sort().map((n) => '<option value="' + h(n) + '">').join('') + '</datalist></div>' +
-    '<div id="dRes" class="small muted"></div><div class="card" style="padding:4px 10px"><div class="list" id="dList"></div></div></div>';
+    '<div id="dRes" class="small muted"></div>' + leyendaDocs() + '<div class="card" style="padding:4px 10px"><div class="list" id="dList"></div></div></div>';
   $('dNueva').onclick = () => irA('vender');
   let tp = prm.get('tp') || '', F = null;
   if (prm.get('est')) $('dEst').value = prm.get('est');
@@ -2131,7 +2149,7 @@ function pgDocs(){
     const tot = l.filter((d) => !d.an && d.tp !== 'P' && cuentaVta(d)).reduce((s, d) => s + d.tot, 0);   // las NC restan; una venta del POS ya facturada en Anfibus se cuenta una sola vez
     $('dRes').innerHTML = '<b>' + l.length + '</b> documentos · ' + h(F.txt) + (tp === 'X' ? ' · Total anulado: <b>' + money(r2(l.reduce((t, d) => t + (Number(d.tot) || 0), 0))) + '</b>' : tp !== 'P' ? ' · Vendido: <b>' + money(tot) + '</b>' : '') +
       (fuera ? ' <button class="btn sm c3d cb" id="dTodo" style="margin-left:8px">' + ic('search') + 'Hay ' + fuera + ' más en otras fechas: buscar en todas</button>' : '');
-    $('dList').innerHTML = l.length ? l.slice(0, 300).map((d) => '<div class="li" data-id="' + h(d.id) + '"><div class="grow"><div class="t">' + h(docNom(d)) + ' ' + h(d.num) + ' ' + estadoDoc(d) + (d.asrv ? ' <span class="badge info">Anfibus</span>' : (!d.anf && !cuentaVta(d) ? ' <span class="badge ok" title="Ya está facturada en Anfibus: en los totales se cuenta la factura de Anfibus">✓ Facturada ' + h(d.sri || '') + '</span>' : '')) + '</div>' +
+    $('dList').innerHTML = l.length ? l.slice(0, 300).map((d) => '<div class="li ' + clsDoc(d) + '" data-id="' + h(d.id) + '"><div class="grow"><div class="t">' + h(docNom(d)) + ' ' + h(d.num) + ' ' + estadoDoc(d) + (d.asrv ? ' <span class="badge info">Anfibus</span>' : (!d.anf && !cuentaVta(d) ? ' <span class="badge ok" title="Ya está facturada en Anfibus: en los totales se cuenta la factura de Anfibus">✓ Facturada ' + h(d.sri || '') + '</span>' : '')) + '</div>' +
       '<div class="s">' + fechaTxt(d.f) + ' ' + (d.anf && !d.asrv ? '' : horaTxt(d.ts)) + ' · ' + h(nomCli(d)) + ' · ' + h(vendDe(d)) + ' · ' + h(nomFp(d)) + (d.tp === 'C' ? ' · modifica ' + h(d.vrefNum || '') : '') + '</div></div>' +
       '<div class="v" style="' + (d.an ? 'text-decoration:line-through;opacity:.5' : '') + '">' + money(d.tot) + '</div></div>').join('') +
       (l.length > 300 ? '<div class="empty small">Se muestran los 300 más recientes. Usa el buscador o el período.</div>' : '') : '<div class="empty"><b>Sin documentos</b>Cambia el período o los filtros.</div>';
@@ -3754,29 +3772,68 @@ function pgTerceros(t){
   const esP = t === 'prov';
   const v = $('view');
   v.innerHTML = '<div class="pagehead"><h2>' + (esP ? 'Proveedores' : 'Clientes') + '</h2><label class="btn sm c3d cb">' + ic('upload') + 'Importar Excel<input type="file" id="tImp" accept=".xlsx,.xls,.xlsm,.csv" hidden></label><button class="btn sm c3d ce" id="tExp">' + ic('download') + 'Exportar Excel</button><button class="btn sm c3d cs" id="tPla">' + ic('sheet') + 'Plantilla</button><button class="btn sm c3d cv" id="tNuevo">' + ic('plus') + 'Nuevo</button></div>' +
-    '<div class="stack"><input class="in" id="tQ" type="search" placeholder="Buscar nombre, cédula/RUC o teléfono"><div class="small muted" id="tRes"></div><div class="card" style="padding:4px 10px"><div class="list" id="tList"></div></div></div>';
+    '<div class="stack"><input class="in" id="tQ" type="search" placeholder="Buscar nombre, cédula/RUC, teléfono, correo o dirección">' +
+    (esP ? '<div class="small muted" id="tRes"></div>' : '<div class="wabar"><label class="wasel"><input type="checkbox" id="tAll"> <span id="tRes" class="small muted"></span></label><span class="grow"></span><span class="small" id="tSelN"></span><button class="btn sm" id="tSelX" hidden>' + ic('x') + 'Quitar selección</button><button class="btn sm c3d cv" id="tWA">' + ic('wa') + 'Mensaje WhatsApp</button></div>') +
+    '<div class="card" style="padding:4px 10px"><div class="list" id="tList"></div></div></div>';
   $('tNuevo').onclick = () => editarTercero(t, null);
   $('tImp').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importarTerceros(f, t); };
   $('tExp').onclick = () => exportarTerceros(t);
   $('tPla').onclick = () => plantillaTerceros(t);
-  const resumen = (c) => {
-    if (esP) { const l = vivos('com').filter((x) => x.pr === c.id && !x.an); return { n: l.length, tot: l.reduce((s, x) => s + x.tot, 0), sal: 0 }; }
-    const l = vivos('vta').filter((x) => x.cli && x.cli.id === c.id && !x.an && x.tp !== 'P'); return { n: l.length, tot: l.reduce((s, x) => s + x.tot, 0), sal: l.reduce((s, x) => s + saldo(x), 0) };
-  };
+  // resumen de compras/ventas por tercero, calculado una sola vez (más rápido con miles de documentos)
+  const RES = new Map();
+  if (esP) vivos('com').forEach((x) => { if (x.an) return; const o = RES.get(x.pr) || { n: 0, tot: 0, sal: 0 }; o.n++; o.tot += x.tot || 0; RES.set(x.pr, o); });
+  else vivos('vta').forEach((x) => { if (!x.cli || !x.cli.id || x.an || x.tp === 'P') return; const o = RES.get(x.cli.id) || { n: 0, tot: 0, sal: 0 }; o.n++; o.tot += x.tot || 0; o.sal += saldo(x); RES.set(x.cli.id, o); });
+  const resumen = (c) => RES.get(c.id) || { n: 0, tot: 0, sal: 0 };
+  const SEL = new Set(); let vis = [];
+  const marcarSel = () => { if (esP) return; const n = SEL.size; $('tSelN').innerHTML = n ? '<b>' + n + '</b> seleccionado' + (n > 1 ? 's' : '') : ''; $('tSelX').hidden = !n; $('tWA').innerHTML = ic('wa') + 'Mensaje WhatsApp' + (n ? ' (' + n + ')' : '');
+    const vv = vis.slice(0, 400); $('tAll').checked = vv.length > 0 && vv.every((c) => SEL.has(c.id)); };
   const pintar = () => {
     const w = norm($('tQ').value).split(' ').filter(Boolean);
-    const l = vivos(t).filter((c) => { const hay = norm([c.nombre, c.ruc, c.tel, c.correo].join(' ')); return w.every((x) => hay.includes(x)); }).sort((a, b) => a.nombre.localeCompare(b.nombre));
-    $('tRes').textContent = l.length + ' registros';
-    $('tList').innerHTML = l.slice(0, 400).map((c) => { const r = resumen(c);
-      return '<div class="li" data-id="' + h(c.id) + '"><div class="grow"><div class="t">' + h(c.nombre) + (r.sal > 0 ? ' <span class="badge info">Debe ' + money(r.sal) + '</span>' : '') + '</div><div class="s">' + h([c.ruc, c.tel, c.correo].filter(Boolean).join(' · ')) + '</div></div>' +
+    const l = vivos(t).filter((c) => { const hay = norm([c.nombre, c.ruc, c.tel, c.correo, c.dir].join(' ')); return w.every((x) => hay.includes(x)); }).sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')));
+    vis = l;
+    $('tRes').textContent = l.length + ' registros' + (esP ? '' : (l.length > 400 ? ' · se muestran 400' : '') + ' · marcar todos');
+    $('tList').innerHTML = l.slice(0, 400).map((c) => { const r = resumen(c); const wa = telWA(c.tel);
+      return '<div class="li cli3" data-id="' + h(c.id) + '">' + (esP ? '' : '<label class="wachk" data-chk><input type="checkbox" data-sel="' + h(c.id) + '"' + (SEL.has(c.id) ? ' checked' : '') + (wa ? '' : ' disabled title="Sin teléfono"') + '></label>') +
+        '<div class="grow cli-a"><div class="t">' + h(c.nombre) + (r.sal > 0 ? ' <span class="badge info">Debe ' + money(r.sal) + '</span>' : '') + '</div><div class="s">' + h(c.ruc || 'Sin cédula/RUC') + '</div></div>' +
+        '<div class="cli-d"><span>' + ic('wa') + (c.tel ? h(c.tel) : '<em>Sin teléfono</em>') + '</span><span>' + ic('mail') + (c.correo ? h(c.correo) : '<em>Sin correo</em>') + '</span><span>' + ic('home') + (c.dir ? h(c.dir) : '<em>Sin dirección</em>') + '</span></div>' +
+        (esP ? '' : (wa ? '<button class="btn sm c3d cv icon wa1" data-wa="' + h(c.id) + '" title="Enviar WhatsApp a ' + h(c.nombre) + '">' + ic('wa') + '</button>' : '<span class="wa1"></span>')) +
         '<div class="v">' + money(r.tot) + '<div class="small muted" style="font-weight:400">' + r.n + (esP ? ' compras' : ' ventas') + '</div></div></div>'; }).join('') ||
       '<div class="empty"><b>Sin registros</b>' + (esP ? 'Agrega tus proveedores.' : 'Los clientes se crean al vender o aquí.') + '</div>';
   };
-  $('tQ').oninput = pintar;
-  $('tList').onclick = (e) => { const d = e.target.closest('[data-id]'); if (d) verTercero(t, S[t].get(d.dataset.id)); };
-  pintar();
+  $('tQ').oninput = () => { pintar(); marcarSel(); };
+  $('tList').onclick = (e) => {
+    const ch = e.target.closest('[data-sel]'); if (ch) { if (ch.checked) SEL.add(ch.dataset.sel); else SEL.delete(ch.dataset.sel); marcarSel(); return; }
+    if (e.target.closest('[data-chk]')) return;
+    const w1 = e.target.closest('[data-wa]'); if (w1) { mensajeWA([S[t].get(w1.dataset.wa)]); return; }
+    const d = e.target.closest('[data-id]'); if (d) verTercero(t, S[t].get(d.dataset.id)); };
+  if (!esP) {
+    $('tAll').onchange = (e) => { vis.slice(0, 400).forEach((c) => { if (!telWA(c.tel)) return; if (e.target.checked) SEL.add(c.id); else SEL.delete(c.id); }); pintar(); marcarSel(); };
+    $('tSelX').onclick = () => { SEL.clear(); pintar(); marcarSel(); };
+    $('tWA').onclick = () => { if (!SEL.size) return toast('Marca la casilla de los clientes a los que quieres escribir, o usa el botón verde de cada cliente.', true); mensajeWA(Array.from(SEL).map((id) => S.cli.get(id)).filter(Boolean)); };
+  }
+  pintar(); marcarSel();
 }
 const pgClientes = () => pgTerceros('cli');
+/** Mensaje de WhatsApp a uno o varios clientes. WhatsApp abre un chat por cliente: se envían uno por uno */
+function mensajeWA(clis){
+  clis = clis.filter((c) => c && telWA(c.tel));
+  if (!clis.length) return toast('Ese cliente no tiene teléfono.', true);
+  const PL = ls.get('waPlantilla', 'Hola {nombre}, le saludamos de MASS FERRETERÍA. ');
+  const m = modal({ title: clis.length === 1 ? 'WhatsApp a ' + clis[0].nombre : 'WhatsApp a ' + clis.length + ' clientes', wide: clis.length > 1,
+    body: '<label class="fdl">Mensaje<textarea class="in" id="waTx" rows="5" style="resize:vertical">' + h(PL) + '</textarea></label>' +
+      '<div class="small muted" style="margin:4px 0 10px">Escribe <b>{nombre}</b> y se cambia por el nombre de cada cliente.</div>' +
+      (clis.length > 1 ? '<div class="small" style="margin-bottom:6px">WhatsApp abre un chat por cliente. Pulsa <b>Enviar</b> en cada uno (o <b>Enviar al siguiente</b>) y en WhatsApp toca la flecha de enviar.</div><div class="walist">' +
+        clis.map((c, i) => '<div class="wali" data-i="' + i + '"><span class="grow"><b>' + h(c.nombre) + '</b><small>' + h(c.tel) + '</small></span><span class="wast"></span><button class="btn sm c3d cv" data-env="' + i + '">' + ic('wa') + 'Enviar</button></div>').join('') + '</div>' : ''),
+    foot: '<button class="btn" data-x>Cerrar</button>' + (clis.length > 1 ? '<button class="btn c3d cv" id="waSig">' + ic('wa') + 'Enviar al siguiente</button>' : '<button class="btn c3d cv" id="waUno">' + ic('wa') + 'Abrir WhatsApp</button>') });
+  const hechos = new Set();
+  const nomCorto = (n) => String(n || '').trim();
+  const abrir = (i) => { const tx = m.q('#waTx').value; ls.set('waPlantilla', tx); const c = clis[i];
+    window.open('https://wa.me/' + telWA(c.tel) + '?text=' + encodeURIComponent(tx.replace(/\{nombre\}/gi, nomCorto(c.nombre))), '_blank', 'noopener');
+    hechos.add(i); const fi = m.q('.wali[data-i="' + i + '"]'); if (fi) { fi.classList.add('ok'); fi.querySelector('.wast').innerHTML = ic('check') + 'Abierto'; } };
+  if (m.q('#waUno')) m.q('#waUno').onclick = () => { abrir(0); m.close(); };
+  m.qa('[data-env]').forEach((b) => { b.onclick = () => abrir(+b.dataset.env); });
+  if (m.q('#waSig')) m.q('#waSig').onclick = () => { const i = clis.findIndex((c, j) => !hechos.has(j)); if (i < 0) return toast('Ya se abrió el chat de todos los clientes.'); abrir(i); };
+}
 const pgProveedores = () => pgTerceros('prov');
 
 function verTercero(t, c){
@@ -5028,7 +5085,7 @@ function tablaRep(R){
   const so = R._so;
   return '<div class="tblwrap"><table class="tbl"><thead><tr>' + R.cab.map((c, i) => '<th class="' + (n.includes(i) ? 'n' : '') + (R._ord && colOrdenable(R, i) ? ' sortable' : '') + '"' + (R._ord && colOrdenable(R, i) ? ' data-sc="' + i + '" title="Ordenar"' : '') + '>' + h(c) +
       (R._ord && colOrdenable(R, i) ? '<i class="sarr">' + (so && so.c === i ? (so.d ? '▼' : '▲') : '↕') + '</i>' : '') + '</th>').join('') + '</tr></thead><tbody>' +
-    (filas.length ? filas.map((j) => [R.filas[j], j]).map(([f, j]) => '<tr' + (R.clic ? ' class="click" data-j="' + j + '"' : '') + '>' + f.map((c, i) => '<td class="' + (n.includes(i) ? 'n' : '') + '">' + (R.fmt && R.fmt[i] ? R.fmt[i](c) : (typeof c === 'number' ? numf(c) : c)) + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + R.cab.length + '" class="center muted" style="padding:20px">Sin datos para este filtro</td></tr>') +
+    (filas.length ? filas.map((j) => [R.filas[j], j]).map(([f, j]) => '<tr class="' + (R.clic ? 'click ' : '') + (R.rk && R.rk[j] ? 'dk-' + R.rk[j] : '') + '"' + (R.clic ? ' data-j="' + j + '"' : '') + '>' + f.map((c, i) => '<td class="' + (n.includes(i) ? 'n' : '') + '">' + (R.fmt && R.fmt[i] ? R.fmt[i](c) : (typeof c === 'number' ? numf(c) : c)) + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + R.cab.length + '" class="center muted" style="padding:20px">Sin datos para este filtro</td></tr>') +
     '</tbody>' + (R.pie ? '<tfoot><tr>' + R.pie.map((c, i) => '<td class="' + (n.includes(i) ? 'n' : '') + '">' + (R.fmt && R.fmt[i] && typeof c === 'number' ? R.fmt[i](c) : (typeof c === 'number' ? numf(c) : c)) + '</td>').join('') + '</tr></tfoot>' : '') + '</table></div>' +
     (R.filas.length > max ? '<p class="small muted">Se muestran ' + max + ' de ' + R.filas.length + ' filas. El botón Excel exporta todas.</p>' : '');
 }
@@ -5131,6 +5188,7 @@ const REP = {
       cab: ['Hora', 'Documento', 'Cliente', 'Vendedor', 'Forma', 'Total'], num: [5], fmt: { 5: M$ },
       filas: vs.sort((a, b) => a.ts - b.ts).map((v) => [fechaTxt(v.f) + ' ' + horaTxt(v.ts), docNom(v) + ' ' + v.num, h(nomCli(v)), h(vendDe(v)), FPREP[v.fp] || '', v.tot])
         .concat(abonos.map(({ v, a }) => [fechaTxt(a.f), 'Abono a ' + v.num, h(nomCli(v)), h(nomVend(a.v)), FPAGO[a.fp], a.m])),
+      rk: vs.map((v) => v.tp).concat(abonos.map(() => 'A')),
       pie: ['', '', '', '', 'Total', r2(vs.reduce((s, v) => s + v.tot, 0) + abonos.reduce((s, x) => s + x.a.m, 0))]
     };
   },
