@@ -726,7 +726,7 @@ tr.dk-F td{background:#EEF4FF}tr.dk-N td{background:#EEF8F1}tr.dk-C td{backgroun
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31k';
+const APP_VER = '2026-12-31l';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -913,9 +913,22 @@ const TABLAS = ['prod', 'cli', 'prov', 'vend', 'vta', 'com', 'mov', 'cfg', 'foto
 const S = {}; TABLAS.forEach((t) => { S[t] = new Map(); });
 const DOC = { F: 'Factura', N: 'Nota de venta', P: 'Pedido', C: 'Nota de crédito' };
 const FPAGO = { ef: 'Efectivo', tr: 'Transferencia', tj: 'Tarjeta', cr: 'Crédito' };
+/** Cuánto entró por cada forma de pago en un documento. Las ventas de Anfibus traen pg (efectivo, transferencia, tarjeta,
+    cheque, otros); lo que no se pagó es crédito. Sin pg (aún no sincronizado) queda como 'anf'. */
+function pagosDe(v){
+  if (v.fp === 'anf') {
+    if (!v.pg || v.tp === 'C') return { anf: v.tot };
+    const o = {}; let s = 0; Object.keys(v.pg).forEach((k) => { const m = Number(v.pg[k]) || 0; if (m) { o[k] = r2((o[k] || 0) + m); s += m; } });
+    const rem = r2(v.tot - s);
+    if (rem > 0.005) o.cr = rem; else if (rem < -0.005) { const k = o.ef ? 'ef' : Object.keys(o)[0]; if (k) o[k] = r2(o[k] + rem); }   // pagó de más: era el cambio
+    return Object.keys(o).length ? o : { anf: v.tot };
+  }
+  return { [v.fp]: v.tot };
+}
+const cobradoDe = (v) => r2(v.tot - (pagosDe(v).cr || 0));
 const FPCOM = (c) => (c.anf ? 'Anfibus' : c.fp === 'cr' ? 'Crédito' : 'Contado');
 const FPNC = { ef: 'Devolución en efectivo', tr: 'Devolución por transferencia', ab: 'Abono a la deuda del cliente', sf: 'Saldo a favor (cambio de producto)' };
-const nomFp = (v) => (v.tp === 'C' ? FPNC[v.fp] : FPAGO[v.fp]) || (v.fp === 'nc' ? 'Nota de crédito' : v.fp === 'anf' ? (v.asrv ? 'Anfibus' : 'Anfibius (sin detalle)') : '');
+const nomFp = (v) => (v.tp === 'C' ? FPNC[v.fp] : FPAGO[v.fp]) || (v.fp === 'nc' ? 'Nota de crédito' : v.fp === 'anf' ? (v.asrv ? (v.pg && v.tp !== 'C' ? Object.keys(pagosDe(v)).map((k) => FPREP[k] || k).join(' + ') : 'Anfibus') : 'Anfibius (sin detalle)') : '');
 /** Las notas de crédito se guardan en negativo (restan ventas y devuelven stock). Para mostrarlas se usan en positivo. */
 function vistaDoc(v){
   if (v.tp !== 'C') return v;
@@ -2082,9 +2095,9 @@ function pgInicio(){
   const vs = ventasDe({ desde: hoy, hasta: hoy, vend: '' }).filter(mias);
   const ventas = r2(vs.reduce((t, x) => t + (x.tp === 'C' ? -Math.abs(x.tot) : x.tot), 0));
   // cobros de hoy: ventas de contado + abonos a ventas a crédito recibidos hoy
-  const contado = vs.filter((x) => x.tp !== 'C' && x.fp !== 'cr');
+  const contado = vs.filter((x) => x.tp !== 'C' && x.fp !== 'cr' && cobradoDe(x) > 0.004);
   const abonos = []; vivos('vta').forEach((x) => (x.ab || []).forEach((a) => { if (a.fp !== 'nc' && a.f === hoy && (todos || a.v === USR.id)) abonos.push(Object.assign({ doc: x }, a)); }));
-  const cobros = r2(contado.reduce((t, x) => t + x.tot, 0) + abonos.reduce((t, a) => t + (Number(a.m) || 0), 0));
+  const cobros = r2(contado.reduce((t, x) => t + cobradoDe(x), 0) + abonos.reduce((t, a) => t + (Number(a.m) || 0), 0));
   // cartera: ventas a crédito con saldo
   const en7 = fechaISO(new Date(Date.now() + 7 * 864e5));
   const G = { pend: { n: 0, s: 0 }, porv: { n: 0, s: 0 }, venc: { n: 0, s: 0 } };
@@ -2121,7 +2134,7 @@ function pgInicio(){
 /** Detalle de las tarjetas de Inicio: ventas o cobros de hoy */
 function detalleInicio(k, vs, contado, abonos, anuHoy){
   const esCob = k === 'cob' || k === 'ccob';
-  const l = esCob ? contado.map(itemVta).concat(abonos.map((a) => itemAbono(a.doc, a))) : vs.map(itemVta).concat((anuHoy || []).map(itemAnul));
+  const l = esCob ? contado.map((v) => Object.assign(itemVta(v), { m: cobradoDe(v) })).concat(abonos.map((a) => itemAbono(a.doc, a))) : vs.map(itemVta).concat((anuHoy || []).map(itemAnul));
   verListaDocs(esCob ? 'Cobros de hoy' : 'Ventas de hoy', l, esCob ? { btn: 'Ver cierre de caja', ic: 'cash', cl: 'ct', go: () => { const st = ls.get('f.rep', null); ls.set('f.rep', Object.assign({}, st || {}, { p: 'hoy' })); location.hash = 'rep?r=caja'; } }
     : { btn: 'Ver en Documentos', ic: 'doc', cl: 'cb', go: () => { const st = ls.get('f.docs', null) || {}; ls.set('f.docs', Object.assign({}, st, { p: 'hoy', d1: hoyISO(), d2: hoyISO() })); location.hash = 'docs'; } });
 }
@@ -5169,7 +5182,7 @@ function tablaRep(R){
 function ventasDe(F, conPedidos){ return vivos('vta').filter((v) => !v.an && cuentaVta(v) && (conPedidos || v.tp !== 'P') && enRango(v.f, F) && (!F.vend || vendIdDe(v) === F.vend)); }
 const util = (v) => (v.anf && !v.asrv ? 0 : r2((v.sub12 || 0) + (v.sub0 || 0) - (v.costo || 0)));   // ventas de Anfibius: costo desconocido
 const baseU = (v) => (v.anf && !v.asrv ? 0 : (v.sub12 || 0) + (v.sub0 || 0));
-const FPREP = Object.assign({}, FPAGO, { anf: 'Anfibius' });
+const FPREP = Object.assign({}, FPAGO, { ch: 'Cheque', ot: 'Otros', anf: 'Anfibus (sin forma de pago)' });
 const pct = (a, b) => (b ? Math.round(a / b * 1000) / 10 + '%' : '—');
 const M$ = (c) => money(c);
 function agrupar(lista, key, val){ const m = new Map(); lista.forEach((x) => { const k = key(x); const o = m.get(k) || {}; val(o, x); m.set(k, o); }); return m; }
@@ -5234,7 +5247,7 @@ const REP = {
     const cxc = vivos('vta').filter((v) => (!F.vend || vendIdDe(v) === F.vend)).reduce((s, v) => s + saldo(v), 0);
     const ped = vivos('vta').filter((v) => v.tp === 'P' && !v.cv && !v.an && (!F.vend || vendIdDe(v) === F.vend));
     const sinCosto = vs.some((v) => (v.it || []).some((x) => !x.co));
-    const fp = agrupar(vs, (v) => v.fp, (o, v) => { o.t = (o.t || 0) + v.tot; });
+    const fp = new Map(); vs.forEach((v) => { const p = pagosDe(v); Object.keys(p).forEach((k) => { const o = fp.get(k) || { t: 0 }; o.t += p[k]; fp.set(k, o); }); });
     const top = Array.from(agrupar([].concat(...vs.map((v) => v.it || [])), (x) => x.p, (o, x) => { o.n = x.n; o.q = (o.q || 0) + x.q; o.t = (o.t || 0) + calcItem(x).neto; }).values()).sort((a, b) => b.t - a.t).slice(0, 8);
     const dias = serieDias(vs, F);
     return {
@@ -5242,7 +5255,7 @@ const REP = {
         ['IVA cobrado', money(vs.reduce((s, v) => s + v.iva, 0))], ['Compras', money(ctot), cs.length + ' facturas'], ['Por cobrar (total)', money(cxc)], ['Pedidos pendientes', String(ped.length), money(ped.reduce((s, v) => s + v.tot, 0))]]
         .concat(puede('rep') ? [['Inventario a costo', money(vivos('prod').reduce((s, p) => s + Math.max(0, stockDe(p.id)) * (Number(p.co) || 0), 0))]] : []),
       html: (dias.length > 1 ? '<h3 style="margin:4px 0 8px">Ventas por día</h3>' + barras(dias.map((d) => [d[0], d[1]])) : '') +
-        '<div class="grid2"><div class="card"><h3 style="margin-bottom:8px">Formas de pago</h3>' + (Object.keys(FPREP).filter((k) => k !== 'anf' || fp.get(k)).map((k) => { const t = (fp.get(k) || {}).t || 0; return '<div class="row small" style="margin:6px 0"><span style="width:100px">' + FPREP[k] + '</span><div class="grow"><div class="hbar" style="width:' + (tot ? t / tot * 100 : 0) + '%"></div></div><b class="num">' + money(t) + '</b></div>'; }).join('')) + '</div>' +
+        '<div class="grid2"><div class="card"><h3 style="margin-bottom:8px">Formas de pago</h3>' + (Object.keys(FPREP).filter((k) => !['anf', 'ch', 'ot'].includes(k) || fp.get(k)).map((k) => { const t = (fp.get(k) || {}).t || 0; return '<div class="row small" style="margin:6px 0"><span style="width:100px">' + FPREP[k] + '</span><div class="grow"><div class="hbar" style="width:' + (tot ? t / tot * 100 : 0) + '%"></div></div><b class="num">' + money(t) + '</b></div>'; }).join('')) + '</div>' +
         '<div class="card"><h3 style="margin-bottom:8px">Más vendidos</h3>' + (top.map((x) => '<div class="row small" style="margin:5px 0"><span class="grow">' + h(x.n) + ' <span class="muted">×' + numf(x.q) + '</span></span><b class="num">' + money(x.t) + '</b></div>').join('') || '<div class="muted small">Sin ventas</div>') + '</div></div>'
     };
   },
@@ -5250,20 +5263,21 @@ const REP = {
     const vs = ventasDe(F); const an = vivos('vta').filter((v) => v.an && v.tp !== 'P' && enRango(v.an.f, F) && (!F.vend || vendIdDe(v) === F.vend));
     const abonos = []; vivos('vta').forEach((v) => (v.ab || []).forEach((a) => { if (a.fp !== 'nc' && enRango(a.f, F) && (!F.vend || a.v === F.vend)) abonos.push({ v, a }); }));
     const porFp = {}; Object.keys(FPREP).forEach((k) => { porFp[k] = 0; });
-    vs.forEach((v) => { porFp[v.fp] = (porFp[v.fp] || 0) + v.tot; });
+    vs.forEach((v) => { const p = pagosDe(v); Object.keys(p).forEach((k) => { porFp[k] = (porFp[k] || 0) + p[k]; }); });
     const abFp = { ef: 0, tr: 0, tj: 0 }; abonos.forEach(({ a }) => { abFp[a.fp] = (abFp[a.fp] || 0) + a.m; });
     const ingresoEf = porFp.ef + abFp.ef;
     const vAnf = vs.filter((v) => v.fp === 'anf'); const nc = vs.filter((v) => v.tp === 'C');
     const comp = puede('compras') ? vivos('com').filter((c) => !c.an && enRango(c.f || fechaISO(new Date(c.ts)), F)) : [];
     const tit = F.txt + (F.vend ? ' · ' + nomVend(F.vend) : '');
-    const det = (nom, fp) => () => verListaDocs(nom + ' · ' + tit, vs.filter((v) => v.fp === fp).map(itemVta).concat(fp === 'cr' ? [] : abonos.filter(({ a }) => a.fp === fp).map(({ v, a }) => itemAbono(v, a))));
+    const det = (nom, fp) => () => verListaDocs(nom + ' · ' + tit, vs.map((v) => [v, pagosDe(v)[fp] || 0]).filter((x) => Math.abs(x[1]) > 0.004).map(([v, m]) => Object.assign(itemVta(v), { m })).concat(fp === 'cr' ? [] : abonos.filter(({ a }) => a.fp === fp).map(({ v, a }) => itemAbono(v, a))));
     return {
       kpis: [['Efectivo a entregar', money(ingresoEf), 'Ventas ' + money(porFp.ef) + ' + abonos ' + money(abFp.ef), det('Efectivo a entregar', 'ef')], ['Transferencias', money(porFp.tr + abFp.tr), '', det('Transferencias', 'tr')], ['Tarjeta', money(porFp.tj + (abFp.tj || 0)), '', det('Tarjeta', 'tj')], ['Ventas a crédito', money(porFp.cr), '', det('Ventas a crédito', 'cr')],
-        ['Facturado en Anfibus', money(vAnf.reduce((s, v) => s + v.tot, 0)), vAnf.filter((v) => v.tp === 'F').length + ' fact. · ' + vAnf.filter((v) => v.tp === 'N').length + ' N/V (pago según Anfibus)', () => verListaDocs('Facturado en Anfibus · ' + tit, vAnf.map(itemVta))],
+        ...(porFp.ch ? [['Cheques', money(porFp.ch), '', det('Cheques', 'ch')]] : []), ...(porFp.ot ? [['Otras formas', money(porFp.ot), 'Compensación y otros', det('Otras formas de pago', 'ot')]] : []),
+        ['Facturado en Anfibus', money(vAnf.reduce((s, v) => s + v.tot, 0)), vAnf.filter((v) => v.tp === 'F').length + ' fact. · ' + vAnf.filter((v) => v.tp === 'N').length + ' N/V' + (() => { const sp = vAnf.filter((v) => v.tp !== 'C' && !v.pg).length; return sp ? ' · ' + sp + ' sin forma de pago' : ' · ya repartido en las tarjetas'; })(), () => verListaDocs('Facturado en Anfibus · ' + tit, vAnf.map(itemVta))],
         ['Notas de crédito', money(Math.abs(nc.reduce((s, v) => s + v.tot, 0))), nc.length + ' documentos', () => verListaDocs('Notas de crédito · ' + tit, nc.map(itemVta))], ...(puede('compras') ? [['Compras', money(comp.reduce((s, c) => s + (Number(c.tot) || 0), 0)), comp.length + ' compras', () => verListaDocs('Compras · ' + tit, comp.map(itemCom))]] : []),
         ['Total vendido', money(vs.reduce((s, v) => s + v.tot, 0)), vs.length + ' documentos', () => verListaDocs('Total vendido · ' + tit, vs.map(itemVta))], ['Anulados', String(an.length), money(an.reduce((s, v) => s + v.tot, 0)), () => verListaDocs('Anulados · ' + tit, an.map(itemAnul))]],
       cab: ['Hora', 'Documento', 'Cliente', 'Vendedor', 'Forma', 'Total'], num: [5], fmt: { 5: M$ },
-      filas: vs.sort((a, b) => a.ts - b.ts).map((v) => [fechaTxt(v.f) + ' ' + horaTxt(v.ts), docNom(v) + ' ' + v.num, h(nomCli(v)), h(vendDe(v)), FPREP[v.fp] || '', v.tot])
+      filas: vs.sort((a, b) => a.ts - b.ts).map((v) => [fechaTxt(v.f) + ' ' + horaTxt(v.ts), docNom(v) + ' ' + v.num, h(nomCli(v)), h(vendDe(v)), h(nomFp(v)), v.tot])
         .concat(abonos.map(({ v, a }) => [fechaTxt(a.f), 'Abono a ' + v.num, h(nomCli(v)), h(nomVend(a.v)), FPAGO[a.fp], a.m])),
       rk: vs.map((v) => v.tp).concat(abonos.map(() => 'A')),
       pie: ['', '', '', '', 'Total', r2(vs.reduce((s, v) => s + v.tot, 0) + abonos.reduce((s, x) => s + x.a.m, 0))]
@@ -5277,7 +5291,7 @@ const REP = {
   },
   formas(F){
     const vs = ventasDe(F); const tot = vs.reduce((s, v) => s + v.tot, 0);
-    const l = Object.keys(FPREP).filter((k) => k !== 'anf' || vs.some((v) => v.fp === 'anf')).map((k) => { const x = vs.filter((v) => v.fp === k); const t = x.reduce((s, v) => s + v.tot, 0); return [FPREP[k], x.length, t, pct(t, tot)]; });
+    const l = Object.keys(FPREP).map((k) => { const x = vs.filter((v) => pagosDe(v)[k]); const t = x.reduce((s, v) => s + pagosDe(v)[k], 0); return [FPREP[k], x.length, t, pct(t, tot), k]; }).filter((r) => r[1] || ['ef', 'tr', 'tj', 'cr'].includes(r[4])).map((r) => r.slice(0, 4));
     return { cab: ['Forma de pago', 'Documentos', 'Total', '%'], num: [1, 2, 3], fmt: { 2: M$ }, filas: l, pie: ['Total', vs.length, r2(tot), '100%'] };
   },
   dias(F){
