@@ -610,7 +610,7 @@ nav#bottom a.on{color:var(--gold-ink)}
 .ini-k b{display:block;font-size:26px;font-family:var(--font-display);font-weight:800;line-height:1.1}.ini-k span{font-size:13px;opacity:.9}
 .ini-k.k1{background:linear-gradient(135deg,#1F9D55,#137a40)}.ini-k.k2{background:linear-gradient(135deg,#2F6FED,#1d4fc0)}.ini-k.k3{background:linear-gradient(135deg,#3A4256,#232838)}.ini-k.k4{background:linear-gradient(135deg,#C98A12,#9c6a08)}
 .ini-t{margin:2px 0 0;font-size:16px}
-.ini-as{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.ini-as{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
 .ini-a.on i{outline:3px solid #F5C451;outline-offset:2px}
 .ini-a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--fg);font-weight:700;font-size:13.5px}
 .ini-a i{display:flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:16px;background:linear-gradient(var(--c1),var(--c2));box-shadow:0 3px 0 var(--c3),0 6px 12px rgba(0,0,0,.15);color:#fff}
@@ -622,7 +622,7 @@ nav#bottom a.on{color:var(--gold-ink)}
 .ini-bv small{font-weight:800;font-size:14px;margin-bottom:3px}.ini-bv i{display:block;width:100%;border-radius:8px 8px 0 0}
 .ini-bv i.b1{background:#F08A7E}.ini-bv i.b2{background:#7FD3A0}.ini-bv i.b3{background:#86C5F5}
 .ini-b b{font-size:12.5px}.ini-b span{font-size:12.5px;color:var(--muted);font-weight:700}
-@media (max-width:640px){.ini-ks{grid-template-columns:1fr 1fr}.ini-k b{font-size:22px}.ini-as{grid-template-columns:repeat(3,1fr);row-gap:14px}.ini-a i{width:56px;height:56px}.ini-a{font-size:12.5px}}
+@media (max-width:640px){.ini-ks{grid-template-columns:1fr 1fr}.ini-k b{font-size:22px}.ini-as{grid-template-columns:repeat(4,1fr);row-gap:14px;gap:6px}.ini-a i{width:54px;height:54px}.ini-a{font-size:12px}}
 .ini-cot{display:flex;align-items:center;gap:12px;padding:12px 14px;text-decoration:none;color:var(--fg);border-left:5px solid #8A3FD1}
 .ini-cot i{display:flex;width:42px;height:42px;border-radius:12px;align-items:center;justify-content:center;background:linear-gradient(#A26BEF,#6D35C9);color:#fff;flex:none}.ini-cot i svg{width:24px;height:24px}
 .ini-cot b{display:block;font-size:16px}.ini-cot span{font-size:13px;color:var(--muted)}.ini-cot em{font-style:normal;font-weight:800;color:#6D35C9;white-space:nowrap}
@@ -641,6 +641,7 @@ nav#bottom a.on{color:var(--gold-ink)}
 .ldf{width:100%;border:0;border-bottom:1px solid var(--line,#e6e2d9);background:#fff;padding:9px 10px;font:inherit;color:inherit;cursor:pointer;text-align:left}.ldf:nth-child(even){background:#faf8f4}.ldf:hover{background:#fff6dc}
 .ldt{font-size:11.5px;font-weight:800;border-left:5px solid #888;padding:3px 6px;background:#f3f1ec;border-radius:6px;text-align:center}
 .ldf small{display:block;font-size:11.5px;color:var(--muted)}.ldn b{font-size:14px}.ldcli{font-size:13.5px}.ldfp{font-size:13px}.ldm{font-weight:800;font-size:15px}.ldm.neg{color:#C0392B}
+.ldm.tach{text-decoration:line-through;color:#888}.ini-a i{position:relative}.ini-bdg{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#fff;color:#B12A18;border:2px solid #B12A18;font:800 12px/18px var(--font-body);text-decoration:none;text-align:center;padding:0 4px}
 .ldpie{padding:8px 4px;font-size:13.5px}.ldpie .btn{margin-left:8px}
 @media (max-width:640px){.ldcs{grid-template-columns:1fr 1fr}.ldc.tot{grid-column:1/-1}.ldc b{font-size:19px}.ldh{display:none}.ldl{border-top:1px solid var(--line,#e6e2d9);border-radius:10px}
  .ldf{grid-template-columns:52px 1fr auto;grid-template-areas:"t n m" "t c fp";row-gap:2px}.ldt{grid-area:t}.ldn{grid-area:n}.ldm{grid-area:m}.ldcli{grid-area:c;font-size:12.5px}.ldfp{grid-area:fp;text-align:right;font-size:12px;color:var(--muted)}.ldcli small{display:none}}
@@ -704,7 +705,7 @@ nav#bottom a.on{color:var(--gold-ink)}
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31e';
+const APP_VER = '2026-12-31f';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -2033,7 +2034,7 @@ function pgInicio(){
       return '<a class="card ini-cot" href="#docs?tp=Q"><i>' + ic('doc') + '</i><div class="grow"><b>Cotizaciones</b><span>' + ab.length + ' abiertas · ' + money(ab.reduce((t, x) => t + x.tot, 0)) + ' · ' + mes.length + ' este mes · ' + cs.filter((x) => x.cv).length + ' convertidas en venta</span></div><em>Ver todas ›</em></a>'; })() +
     '<h3 class="ini-t">Atajos</h3><div class="ini-as">' +
       atajo('#vender', 'doc', 'Cotizar', 'cp', 'iniCot') + atajo('#docs', 'receipt', 'Recibos', 'cb') + atajo('#', 'wallet', 'Cobros', 'cy', 'iniCob') + atajo('#vender', 'cart', 'Vender', 'cv', 'iniVen') +
-      (puede('compras') ? atajo('#compras', 'truck', 'Compras', 'co') : atajo('#inv', 'box', 'Productos', 'co')) + atajo('#rep?r=caja', 'cash', 'Caja', 'ct') + '</div>' +
+      (puede('compras') ? atajo('#compras', 'truck', 'Compras', 'co') : atajo('#inv', 'box', 'Productos', 'co')) + atajo('#rep?r=caja', 'cash', 'Caja', 'ct') + atajo('#docs?tp=X', 'ban', 'Anuladas', 'cr', 'iniAnu') + '</div>' +
     '<div class="card ini-c' + (ls.get('iniCob', false) ? '' : ' hide') + '" id="iniCobBox"><div class="row" style="justify-content:space-between;align-items:center"><h3 class="ini-t" style="margin:0">Cobros (ventas a crédito)</h3><span class="row" style="gap:12px"><a href="#docs?est=cxc" class="small" style="font-weight:700">Ver más…</a><button class="btn sm ghost icon" id="iniCobX" title="Ocultar">' + ic('x') + '</button></span></div>' +
       '<div class="ini-bs">' + barra('pend', 'Pendientes', 'b1') + barra('porv', 'Por vencer (7 días)', 'b2') + barra('venc', 'Vencidos', 'b3') + '</div>' +
       '<p class="small muted" style="margin:6px 0 0">Total por cobrar: <b>' + money(r2(G.pend.s + G.porv.s + G.venc.s)) + '</b></p></div>' +
@@ -2044,35 +2045,39 @@ function pgInicio(){
   $('iniCob').classList.toggle('on', !cobBox.classList.contains('hide'));
   $('iniCob').onclick = (e) => { e.preventDefault(); togCob(cobBox.classList.contains('hide')); };
   $('iniCobX').onclick = () => togCob(false);
-  qsa('.ini-k', v).forEach((b) => { b.onclick = () => detalleInicio(b.dataset.k, vs, contado, abonos); });
+  const anuHoy = vivos('vta').filter((x) => x.an && x.tp !== 'P' && (x.an.f === hoy || x.f === hoy) && (todos || x.v === USR.id || (x.anf && mias(x))));
+  if (anuHoy.length) $('iniAnu').querySelector('i').insertAdjacentHTML('beforeend', '<u class="ini-bdg">' + anuHoy.length + '</u>');
+  $('iniAnu').onclick = (e) => { e.preventDefault(); const st = ls.get('f.docs', null) || {}; ls.set('f.docs', Object.assign({}, st, { p: 'hoy', d1: hoy, d2: hoy })); location.hash = 'docs?tp=X'; };
+  qsa('.ini-k', v).forEach((b) => { b.onclick = () => detalleInicio(b.dataset.k, vs, contado, abonos, anuHoy); });
 }
 /** Detalle de las tarjetas de Inicio: ventas o cobros de hoy */
-function detalleInicio(k, vs, contado, abonos){
+function detalleInicio(k, vs, contado, abonos, anuHoy){
   const esCob = k === 'cob' || k === 'ccob';
-  const l = esCob ? contado.map(itemVta).concat(abonos.map((a) => itemAbono(a.doc, a))) : vs.map(itemVta);
+  const l = esCob ? contado.map(itemVta).concat(abonos.map((a) => itemAbono(a.doc, a))) : vs.map(itemVta).concat((anuHoy || []).map(itemAnul));
   verListaDocs(esCob ? 'Cobros de hoy' : 'Ventas de hoy', l, esCob ? { btn: 'Ver cierre de caja', ic: 'cash', cl: 'ct', go: () => { const st = ls.get('f.rep', null); ls.set('f.rep', Object.assign({}, st || {}, { p: 'hoy' })); location.hash = 'rep?r=caja'; } }
     : { btn: 'Ver en Documentos', ic: 'doc', cl: 'cb', go: () => { const st = ls.get('f.docs', null) || {}; ls.set('f.docs', Object.assign({}, st, { p: 'hoy', d1: hoyISO(), d2: hoyISO() })); location.hash = 'docs'; } });
 }
 /* Elementos para la lista de detalle: k = tipo (F, N, C, P, A abono, X anulado, K compra) */
 const itemVta = (v) => ({ k: v.tp, d: v, num: v.num, cli: nomCli(v), ven: vendDe(v) || '', fp: nomFp(v), m: v.tp === 'C' ? -Math.abs(v.tot) : v.tot, ts: v.ts, f: v.f });
 const itemAbono = (v, a) => ({ k: 'A', d: v, num: 'Abono a ' + v.num, cli: nomCli(v), ven: nomVend(a.v) || '', fp: FPAGO[a.fp] || a.fp || '', m: Number(a.m) || 0, ts: a.ts, f: a.f });
-const itemAnul = (v) => ({ k: 'X', d: v, num: docNom(v) + ' ' + v.num, cli: nomCli(v), ven: vendDe(v) || '', fp: (v.an && v.an.m) || 'Anulado', m: v.tot, ts: v.ts, f: (v.an && v.an.f) || v.f });
+const itemAnul = (v) => ({ k: 'X', d: v, num: docNom(v) + ' ' + v.num, cli: nomCli(v), ven: vendDe(v) || '', fp: 'Anulado', why: (v.an && v.an.m) || '', m: v.tot, ts: v.ts, f: (v.an && v.an.f) || v.f });
 const itemCom = (c) => ({ k: 'K', c, num: c.num || '', cli: (S.prov.get(c.pr) || {}).nombre || '', ven: nomVend(c.v) || '', fp: FPAGO[c.fp] || (c.fp === 'cr' ? 'Crédito' : c.fp || ''), m: Number(c.tot) || 0, ts: c.ts, f: c.f });
 const TIPOLD = { F: ['Facturas', 'Fact.', 'tf'], N: ['Notas de venta', 'N/V', 'tn'], C: ['Notas de crédito', 'N/C', 'tc'], P: ['Pedidos', 'Ped.', 'tp'], A: ['Abonos', 'Abono', 'ta'], X: ['Anulados', 'Anul.', 'tx'], K: ['Compras', 'Compra', 'tk'] };
 /** Ventana con casillas de resumen (por tipo y por forma de pago) y la lista de documentos en columnas */
 function verListaDocs(titulo, items, ir){
   items = items.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
-  const tot = r2(items.reduce((t, x) => t + x.m, 0));
+  const soloX = items.every((x) => x.k === 'X'); const cuenta = (x) => soloX || x.k !== 'X';
+  const tot = r2(items.reduce((t, x) => t + (cuenta(x) ? x.m : 0), 0)); const nTot = items.filter(cuenta).length;
   const porK = {}, porF = {};
-  items.forEach((x) => { const a = porK[x.k] || (porK[x.k] = { n: 0, t: 0 }); a.n++; a.t = r2(a.t + x.m); const fp = x.fp || '—'; const b = porF[fp] || (porF[fp] = { n: 0, t: 0 }); b.n++; b.t = r2(b.t + x.m); });
+  items.forEach((x) => { const a = porK[x.k] || (porK[x.k] = { n: 0, t: 0 }); a.n++; a.t = r2(a.t + x.m); if (!cuenta(x)) return; const fp = x.fp || '—'; const b = porF[fp] || (porF[fp] = { n: 0, t: 0 }); b.n++; b.t = r2(b.t + x.m); });
   const ks = Object.keys(TIPOLD).filter((k) => porK[k]);
   const caja = (lbl, n, t, cl, flt) => '<button type="button" class="ldc ' + cl + '"' + (flt ? ' data-flt="' + h(flt) + '"' : '') + '><span>' + h(lbl) + '</span><b>' + money(t) + '</b><small>' + n + (n === 1 ? ' documento' : ' documentos') + '</small></button>';
   const hm = (x) => (x.f && x.f !== hoyISO() ? fechaTxt(x.f) + ' ' : '') + (x.ts ? new Date(x.ts).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }) : '');
   const fila = (x, i) => '<button type="button" class="ldf" data-i="' + i + '" data-k="' + x.k + '" data-fp="' + h(x.fp || '—') + '"><span class="ldt ' + TIPOLD[x.k][2] + '">' + TIPOLD[x.k][1] + '</span>' +
-    '<span class="ldn"><b>' + h(x.num) + '</b><small>' + hm(x) + '</small></span><span class="ldcli">' + h(x.cli) + '<small>' + h(x.ven) + '</small></span><span class="ldfp">' + h(x.fp) + '</span><span class="ldm' + (x.m < 0 ? ' neg' : '') + '">' + money(x.m) + '</span></button>';
+    '<span class="ldn"><b>' + h(x.num) + '</b><small>' + hm(x) + '</small></span><span class="ldcli">' + h(x.cli) + '<small>' + h(x.ven) + (x.why ? ' · Motivo: ' + h(x.why) : '') + '</small></span><span class="ldfp">' + h(x.fp) + '</span><span class="ldm' + (x.m < 0 ? ' neg' : '') + (x.k === 'X' ? ' tach' : '') + '">' + money(x.m) + '</span></button>';
   const fps = Object.keys(porF);
   const m = modal({ title: titulo, wide: true, cls: 'ldmod',
-    body: '<div class="ldcs">' + ks.map((k) => caja(TIPOLD[k][0], porK[k].n, porK[k].t, TIPOLD[k][2], 'k:' + k)).join('') + caja('Total', items.length, tot, 'tot', '') + '</div>' +
+    body: '<div class="ldcs">' + ks.map((k) => caja(TIPOLD[k][0], porK[k].n, porK[k].t, TIPOLD[k][2], 'k:' + k)).join('') + caja(soloX ? 'Total anulado' : 'Total', nTot, tot, 'tot', '') + '</div>' +
       (fps.length > 1 ? '<div class="ldfps"><span>Por forma de pago:</span>' + fps.map((f) => '<button type="button" class="chip" data-flt="f:' + h(f) + '">' + h(f) + ' <b>' + money(porF[f].t) + '</b> <small>(' + porF[f].n + ')</small></button>').join('') + '</div>' : '') +
       (items.length ? '<div class="ldh"><span></span><span>Documento</span><span>Cliente / proveedor</span><span>Forma de pago</span><span>Total</span></div><div class="ldl">' + items.map(fila).join('') + '</div><div class="ldpie" id="ldPie"></div>'
         : '<p class="muted" style="text-align:center;padding:24px">No hay documentos.</p>'),
@@ -2080,7 +2085,7 @@ function verListaDocs(titulo, items, ir){
   let flt = '';
   const aplicar = () => {
     let n = 0, t = 0;
-    m.qa('.ldf').forEach((b) => { const ok = !flt || (flt[0] === 'k' ? b.dataset.k === flt.slice(2) : b.dataset.fp === flt.slice(2)); b.classList.toggle('hide', !ok); if (ok) { n++; t += items[+b.dataset.i].m; } });
+    m.qa('.ldf').forEach((b) => { const ok = !flt || (flt[0] === 'k' ? b.dataset.k === flt.slice(2) : b.dataset.fp === flt.slice(2)); b.classList.toggle('hide', !ok); if (ok) { n++; if (flt || cuenta(items[+b.dataset.i])) t += items[+b.dataset.i].m; } });
     m.qa('[data-flt]').forEach((b) => b.classList.toggle('on', !!flt && b.dataset.flt === flt));
     m.qa('.ldc.tot').forEach((b) => b.classList.toggle('on', !flt));
     if (m.q('#ldPie')) m.q('#ldPie').innerHTML = flt ? 'Mostrando <b>' + n + '</b> de ' + items.length + ' · ' + money(r2(t)) + ' <button class="btn sm" id="ldVer">Ver todos</button>' : '';
@@ -2100,7 +2105,7 @@ function pgDocs(){
   const prm = new URLSearchParams((location.hash.split('?')[1]) || '');
   const v = $('view');
   v.innerHTML = '<div class="pagehead"><h2>Documentos</h2><button class="btn sm c3d cv" id="dNueva">' + ic('plus') + 'Nueva venta</button></div>' +
-    '<div class="stack"><div class="seg" id="dTp"><button data-v="">Todos</button><button data-v="F">Facturas</button><button data-v="N">Notas de venta</button><button data-v="P">Pedidos</button><button data-v="Q">Cotizaciones</button><button data-v="C">Notas de crédito</button><button data-v="A">Anfibus</button></div>' +
+    '<div class="stack"><div class="seg" id="dTp"><button data-v="">Todos</button><button data-v="F">Facturas</button><button data-v="N">Notas de venta</button><button data-v="P">Pedidos</button><button data-v="Q">Cotizaciones</button><button data-v="C">Notas de crédito</button><button data-v="X">Anuladas</button><button data-v="A">Anfibus</button></div>' +
     '<div class="card docfil"><div id="dPer"></div><div class="row docbus"><label class="fdl grow">Cliente<input class="in" id="dCli" type="search" list="dlCli" autocomplete="off" placeholder="Nombre, RUC o cédula del cliente"></label>' +
     '<label class="fdl grow">N° de documento o producto<input class="in" id="dQ" type="search" placeholder="Ej.: 000000006 o tubo"></label>' +
     '<label class="fdl">Estado<select class="in" id="dEst"><option value="">Todos los estados</option><option value="pend">Pedidos pendientes</option><option value="cxc">Por cobrar</option><option value="an">Anulados</option></select></label>' +
@@ -2114,7 +2119,7 @@ function pgDocs(){
     qsa('#dTp button').forEach((b) => b.classList.toggle('on', b.dataset.v === tp));
     const est = $('dEst').value, w = norm($('dQ').value).split(' ').filter(Boolean), wc = norm($('dCli').value).split(' ').filter(Boolean);
     const verTodos = esAdmin() || puede('rep');
-    let l = vivos('vta').filter((d) => (!tp || (tp === 'A' ? d.anf : tp === 'Q' ? (d.tp === 'P' && d.cot) : tp === 'P' ? (d.tp === 'P' && !d.cot) : d.tp === tp)) && (verTodos || d.v === USR.id || d.anf));
+    let l = vivos('vta').filter((d) => (!tp || (tp === 'X' ? (d.an && d.tp !== 'P') : tp === 'A' ? d.anf : tp === 'Q' ? (d.tp === 'P' && d.cot) : tp === 'P' ? (d.tp === 'P' && !d.cot) : d.tp === tp)) && (verTodos || d.v === USR.id || d.anf));
     if (est === 'pend') l = l.filter((d) => d.tp === 'P' && !d.cv && !d.an);
     else if (est === 'cxc') l = l.filter((d) => saldo(d) > 0);
     else if (est === 'an') l = l.filter((d) => d.an);
@@ -2124,7 +2129,7 @@ function pgDocs(){
     if (!(est === 'pend' || est === 'cxc')) l = l.filter((d) => enRango(d.f, F) && (!F.vend || vendIdDe(d) === F.vend));
     l.sort((a, b) => (b.ts || 0) - (a.ts || 0));
     const tot = l.filter((d) => !d.an && d.tp !== 'P' && cuentaVta(d)).reduce((s, d) => s + d.tot, 0);   // las NC restan; una venta del POS ya facturada en Anfibus se cuenta una sola vez
-    $('dRes').innerHTML = '<b>' + l.length + '</b> documentos · ' + h(F.txt) + (tp !== 'P' ? ' · Vendido: <b>' + money(tot) + '</b>' : '') +
+    $('dRes').innerHTML = '<b>' + l.length + '</b> documentos · ' + h(F.txt) + (tp === 'X' ? ' · Total anulado: <b>' + money(r2(l.reduce((t, d) => t + (Number(d.tot) || 0), 0))) + '</b>' : tp !== 'P' ? ' · Vendido: <b>' + money(tot) + '</b>' : '') +
       (fuera ? ' <button class="btn sm c3d cb" id="dTodo" style="margin-left:8px">' + ic('search') + 'Hay ' + fuera + ' más en otras fechas: buscar en todas</button>' : '');
     $('dList').innerHTML = l.length ? l.slice(0, 300).map((d) => '<div class="li" data-id="' + h(d.id) + '"><div class="grow"><div class="t">' + h(docNom(d)) + ' ' + h(d.num) + ' ' + estadoDoc(d) + (d.asrv ? ' <span class="badge info">Anfibus</span>' : (!d.anf && !cuentaVta(d) ? ' <span class="badge ok" title="Ya está facturada en Anfibus: en los totales se cuenta la factura de Anfibus">✓ Facturada ' + h(d.sri || '') + '</span>' : '')) + '</div>' +
       '<div class="s">' + fechaTxt(d.f) + ' ' + (d.anf && !d.asrv ? '' : horaTxt(d.ts)) + ' · ' + h(nomCli(d)) + ' · ' + h(vendDe(d)) + ' · ' + h(nomFp(d)) + (d.tp === 'C' ? ' · modifica ' + h(d.vrefNum || '') : '') + '</div></div>' +
