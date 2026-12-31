@@ -720,7 +720,7 @@ tr.dk-F td{background:#EEF4FF}tr.dk-N td{background:#EEF8F1}tr.dk-C td{backgroun
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31h';
+const APP_VER = '2026-12-31i';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -907,6 +907,7 @@ const TABLAS = ['prod', 'cli', 'prov', 'vend', 'vta', 'com', 'mov', 'cfg', 'foto
 const S = {}; TABLAS.forEach((t) => { S[t] = new Map(); });
 const DOC = { F: 'Factura', N: 'Nota de venta', P: 'Pedido', C: 'Nota de crédito' };
 const FPAGO = { ef: 'Efectivo', tr: 'Transferencia', tj: 'Tarjeta', cr: 'Crédito' };
+const FPCOM = (c) => (c.anf ? 'Anfibus' : c.fp === 'cr' ? 'Crédito' : 'Contado');
 const FPNC = { ef: 'Devolución en efectivo', tr: 'Devolución por transferencia', ab: 'Abono a la deuda del cliente', sf: 'Saldo a favor (cambio de producto)' };
 const nomFp = (v) => (v.tp === 'C' ? FPNC[v.fp] : FPAGO[v.fp]) || (v.fp === 'nc' ? 'Nota de crédito' : v.fp === 'anf' ? (v.asrv ? 'Anfibus' : 'Anfibius (sin detalle)') : '');
 /** Las notas de crédito se guardan en negativo (restan ventas y devuelven stock). Para mostrarlas se usan en positivo. */
@@ -978,7 +979,15 @@ async function putMuchos(t, recs){
   programarSync();
 }
 async function borrar(t, id){ const r = S[t].get(id); if (!r) return; r._d = 1; await put(t, r); }
-const vivos = (t) => Array.from(S[t].values()).filter((r) => !r._d);
+const vivos = (t) => { const l = Array.from(S[t].values()).filter((r) => !r._d); return t === 'com' ? sinDupCom(l) : l; };
+/* Compras de Anfibus (las envía el servidor, anf:1): si la misma factura (RUC del proveedor + número) ya se ingresó en el POS, se muestra solo la del POS */
+const secNum = (n) => parseInt(String(n || '').replace(/^.*?(\d+)\D*$/, '$1'), 10) || 0;
+function sinDupCom(l){
+  if (!l.some((c) => c.anf)) return l;
+  const rucDe = (c) => { const p = S.prov.get(c.pr); return (p && p.ruc) || c.pr; };
+  const pos = new Set(); l.forEach((c) => { if (!c.anf && !c.an && c.num) pos.add(rucDe(c) + '|' + secNum(c.num)); });
+  return pos.size ? l.filter((c) => !c.anf || !pos.has(rucDe(c) + '|' + secNum(c.num))) : l;
+}
 const cfg = () => Object.assign({ id: 'emp', nombre: 'MASS FERRETERÍA', ruc: '', dir: 'Av. León Rodrigo Pesantes y Kuwait, esquina', ciudad: 'Santo Domingo de los Tsáchilas · Ecuador',
   tel: '0959920159', estab: '001', iva: 15, sinStock: false, pie: 'Gracias por su compra.' }, S.cfg.get('emp') || {});
 
@@ -1052,7 +1061,7 @@ async function marcarFacturadaAnf(v){
 function calcStock(){
   const st = new Map(); const add = (id, q) => st.set(id, r2((st.get(id) || 0) + q));
   S.mov.forEach((m) => { if (!m._d) add(m.p, Number(m.q) || 0); });
-  S.com.forEach((c) => { if (!c._d && !c.an) (c.it || []).forEach((x) => add(x.p, Number(x.q) || 0)); });
+  S.com.forEach((c) => { if (!c._d && !c.an && !c.anf) (c.it || []).forEach((x) => add(x.p, Number(x.q) || 0)); });   // las compras de Anfibus no tocan el stock (ya llega del inventario de Anfibus)
   // los pedidos del Catálogo MASS pendientes separan stock (al facturarlos lo descuenta la factura)
   S.vta.forEach((v) => { if (!v._d && !v.an && !v.anf && (v.tp !== 'P' || (v.cat && !v.cv))) (v.it || []).forEach((x) => add(x.p, -(Number(x.q) || 0))); });
   STOCK = st; dirtyStock = false;
@@ -1215,9 +1224,32 @@ async function limpiarAnfExcel(){
   const quitar = []; S.vta.forEach((v) => { if (!v._d && v.anf && !v.asrv && srv.has(clave(v))) quitar.push(Object.assign({}, v, { _d: 1 })); });
   if (quitar.length) { await putMuchos('vta', quitar); console.log('Ventas de Anfibus por Excel reemplazadas por las del servidor:', quitar.length); }
 }
-document.addEventListener('datos-nube', () => { setTimeout(limpiarAnfExcel, 3000); setTimeout(unificarClientes, 5000); });
+document.addEventListener('datos-nube', () => { setTimeout(limpiarAnfExcel, 3000); setTimeout(unificarClientes, 5000); setTimeout(unificarProveedores, 7000); });
 /* Clientes de Anfibus (los envía el servidor con anf:1 e id 'cl'+RUC): si en el POS hay otro cliente con la misma
    cédula/RUC, se pasan sus datos que falten al de Anfibus y se borra el repetido. Lo hace un solo equipo (administrador). */
+/* Proveedores de Anfibus (id 'pr'+RUC, anf:1): si en el POS hay otro proveedor con el mismo RUC, se pasan sus datos
+   (cuentas bancarias, razón social, plazo...) al de Anfibus, sus compras y pedidos pasan al de Anfibus y se borra el repetido. */
+let unifProvHecho = 0;
+async function unificarProveedores(){
+  if (!esAdmin() || Date.now() - unifProvHecho < 600000) return;
+  const anf = new Map(); S.prov.forEach((c) => { if (!c._d && c.anf && c.ruc) anf.set(c.ruc, c); });
+  if (!anf.size) return; unifProvHecho = Date.now();
+  const cambia = new Map(), quitar = [], mapa = new Map();
+  S.prov.forEach((c) => { if (c._d || c.anf || !c.ruc) return; const a = anf.get(c.ruc); if (!a || a.id === c.id) return;
+    const b = cambia.get(a.id) || Object.assign({}, a);
+    Object.keys(c).forEach((k) => { if (['id', 'anf', 'aid', 'u', '_d'].includes(k)) return; const v = b[k]; if (v == null || v === '' || (Array.isArray(v) && !v.length)) b[k] = c[k]; });
+    cambia.set(a.id, b); mapa.set(c.id, a.id); quitar.push(Object.assign({}, c, { _d: 1 })); });
+  if (!mapa.size) return;
+  await putMuchos('prov', Array.from(cambia.values()));
+  for (const t of ['com', 'ped', 'bor']) {
+    const mod = []; S[t].forEach((r) => { if (r._d) return; let ch = false; const n = Object.assign({}, r);
+      if (n.pr && mapa.has(n.pr)) { n.pr = mapa.get(n.pr); ch = true; }
+      if (Array.isArray(n.it) && n.it.some((x) => x && x.prx && mapa.has(x.prx))) { n.it = n.it.map((x) => (x && x.prx && mapa.has(x.prx) ? Object.assign({}, x, { prx: mapa.get(x.prx) }) : x)); ch = true; }
+      if (ch) mod.push(n); });
+    if (mod.length) await putMuchos(t, mod);
+  }
+  await putMuchos('prov', quitar); console.log('Proveedores repetidos unificados con los de Anfibus:', quitar.length);
+}
 let unifCliHecho = 0;
 async function unificarClientes(){
   if (!esAdmin() || Date.now() - unifCliHecho < 600000) return;
@@ -2042,7 +2074,7 @@ function pgInicio(){
   const v = $('view'); const hoy = hoyISO(); const todos = esAdmin() || puede('rep');
   const mias = (x) => todos || x.v === USR.id;
   const vs = ventasDe({ desde: hoy, hasta: hoy, vend: '' }).filter(mias);
-  const ventas = r2(vs.reduce((t, x) => t + (x.tp === 'C' ? -x.tot : x.tot), 0));
+  const ventas = r2(vs.reduce((t, x) => t + (x.tp === 'C' ? -Math.abs(x.tot) : x.tot), 0));
   // cobros de hoy: ventas de contado + abonos a ventas a crédito recibidos hoy
   const contado = vs.filter((x) => x.tp !== 'C' && x.fp !== 'cr');
   const abonos = []; vivos('vta').forEach((x) => (x.ab || []).forEach((a) => { if (a.fp !== 'nc' && a.f === hoy && (todos || a.v === USR.id)) abonos.push(Object.assign({ doc: x }, a)); }));
@@ -2091,7 +2123,7 @@ function detalleInicio(k, vs, contado, abonos, anuHoy){
 const itemVta = (v) => ({ k: v.tp, d: v, num: v.num, cli: nomCli(v), ven: vendDe(v) || '', fp: nomFp(v), m: v.tp === 'C' ? -Math.abs(v.tot) : v.tot, ts: v.ts, f: v.f });
 const itemAbono = (v, a) => ({ k: 'A', d: v, num: 'Abono a ' + v.num, cli: nomCli(v), ven: nomVend(a.v) || '', fp: FPAGO[a.fp] || a.fp || '', m: Number(a.m) || 0, ts: a.ts, f: a.f });
 const itemAnul = (v) => ({ k: 'X', d: v, num: docNom(v) + ' ' + v.num, cli: nomCli(v), ven: vendDe(v) || '', fp: 'Anulado', why: (v.an && v.an.m) || '', m: v.tot, ts: v.ts, f: (v.an && v.an.f) || v.f });
-const itemCom = (c) => ({ k: 'K', c, num: c.num || '', cli: (S.prov.get(c.pr) || {}).nombre || '', ven: nomVend(c.v) || '', fp: FPAGO[c.fp] || (c.fp === 'cr' ? 'Crédito' : c.fp || ''), m: Number(c.tot) || 0, ts: c.ts, f: c.f });
+const itemCom = (c) => ({ k: 'K', c, num: c.num || '', cli: (S.prov.get(c.pr) || {}).nombre || '', ven: nomVend(c.v) || '', fp: FPCOM(c), m: Number(c.tot) || 0, ts: c.ts, f: c.f });
 /** Clase de color suave por tipo de documento (factura, nota de venta, anulada...) */
 const clsDoc = (d) => 'dk-' + (d.an ? 'X' : d.tp === 'P' && d.cot ? 'Q' : d.tp);
 const TIPOLD = { F: ['Facturas', 'Fact.', 'tf'], N: ['Notas de venta', 'N/V', 'tn'], C: ['Notas de crédito', 'N/C', 'tc'], P: ['Pedidos', 'Ped.', 'tp'], A: ['Abonos', 'Abono', 'ta'], X: ['Anulados', 'Anul.', 'tx'], K: ['Compras', 'Compra', 'tk'] };
@@ -3530,11 +3562,13 @@ function verCompra(c){
   const ff = fotoFactura(c.id);
   const m = modal({ title: 'Compra ' + (c.num || ''), wide: true, body:
     (c.an ? '<div class="note warn" style="margin-bottom:10px">Anulada el ' + fechaTxt(c.an.f) + ' por ' + h(nomVend(c.an.v)) + '</div>' : '') +
-    '<p style="margin-top:0"><b>' + h(nomProv(c.pr)) + '</b> · ' + fechaTxt(c.f) + ' · ' + (c.fp === 'cr' ? 'Crédito ' + c.pl + ' días (vence ' + fechaTxt(c.venc) + ')' : 'Contado') + ' · registró ' + h(nomVend(c.v)) + '</p>' +
+    '<p style="margin-top:0"><b>' + h(nomProv(c.pr)) + '</b> · ' + fechaTxt(c.f) + ' · ' + (c.anf ? 'Registrada en Anfibus' + (c.pl ? ' · plazo ' + c.pl + ' días (vence ' + fechaTxt(c.venc) + ')' : '') + (c.aut ? ' · Autorización ' + h(c.aut) : '') : (c.fp === 'cr' ? 'Crédito ' + c.pl + ' días (vence ' + fechaTxt(c.venc) + ')' : 'Contado') + ' · registró ' + h(nomVend(c.v))) + '</p>' +
+    (c.anf && c.ret ? '<div class="note" style="margin-bottom:8px">Retenciones: renta <b>' + money(c.ret.ren) + '</b> · IVA <b>' + money(c.ret.iva) + '</b></div>' : '') +
+    (c.anf ? '<div class="note" style="margin-bottom:8px">Esta compra viene de Anfibus: se ve aquí para consultar, pero no se edita ni suma stock en el POS (el stock llega del inventario de Anfibus).</div>' : '') +
     '<div class="tblwrap"><table class="tbl"><thead><tr><th class="n">Cant.</th><th>Producto</th><th class="n">Costo</th><th class="n">IVA</th><th class="n">Subtotal</th></tr></thead><tbody>' +
     (c.it || []).map((x) => '<tr><td class="n">' + numf(x.q) + '</td><td>' + h(x.n) + '<div class="small muted">' + h(x.p) + '</div></td><td class="n">' + money(x.co) + '</td><td class="n">' + (x.iva || 0) + '%</td><td class="n">' + money(x.co * x.q) + '</td></tr>').join('') +
     '</tbody><tfoot><tr><td colspan="4">Subtotal ' + cfg().iva + '% ' + money(t.sub12) + ' · 0% ' + money(t.sub0) + ' · IVA ' + money(t.iva) + '</td><td class="n">' + money(t.tot) + '</td></tr></tfoot></table></div>' + '<div style="margin-top:10px">' + casillasCompra(c.it) + '</div>' + (ff ? '<div class="row" style="margin-top:10px"><img src="' + ff + '" alt="Factura" class="ffmini" id="vcFoto"><span class="small muted">Foto de la factura · toca para ver</span></div>' : '') + (nds.length ? '<div class="note warn" style="margin-top:10px">Notas de débito: ' + nds.map((n) => '<b>' + h(n.num || 's/n') + '</b> ' + h(n.conc || '') + ' (' + money(n.tot) + ')').join(', ') + '</div>' : '') + (c.nota ? '<p>Nota: ' + h(c.nota) + '</p>' : ''),
-    foot: '<button class="btn" data-x>Cerrar</button><button class="btn" id="vcX">' + ic('sheet') + 'Excel</button><button class="btn c3d ca" id="vcEtq">' + ic('barcode') + 'Etiquetas</button>' + (!c.an && puede('compras') ? '<button class="btn c3d co" id="vcNd">' + ic('receipt') + 'Nota de débito</button>' : '') + (!c.an && esAdmin() ? '<button class="btn" id="vcEd">' + ic('edit') + 'Editar</button><button class="btn danger" id="vcAn">' + ic('x') + 'Anular</button>' : '') });
+    foot: '<button class="btn" data-x>Cerrar</button><button class="btn" id="vcX">' + ic('sheet') + 'Excel</button><button class="btn c3d ca" id="vcEtq">' + ic('barcode') + 'Etiquetas</button>' + (!c.an && !c.anf && puede('compras') ? '<button class="btn c3d co" id="vcNd">' + ic('receipt') + 'Nota de débito</button>' : '') + (!c.an && !c.anf && esAdmin() ? '<button class="btn" id="vcEd">' + ic('edit') + 'Editar</button><button class="btn danger" id="vcAn">' + ic('x') + 'Anular</button>' : '') });
   m.q('#vcX').onclick = () => exportarFilas('Compra ' + (c.num || c.id), ['Código', 'Producto', 'Cantidad', 'Costo', 'IVA %', 'Subtotal'], (c.it || []).map((x) => [x.p, x.n, x.q, x.co, x.iva, r2(x.co * x.q)]));
   m.q('#vcEtq').onclick = () => { m.close(); imprimirEtiquetas((c.it || []).map((x) => ({ p: S.prod.get(x.p), q: x.q })), 'Etiquetas de la compra ' + (c.num || '')); };
   if (m.q('#vcEd')) m.q('#vcEd').onclick = () => { m.close(); editarCompra(c); };
@@ -3804,7 +3838,7 @@ function pgTerceros(t){
     const vv = vis.slice(0, 400); $('tAll').checked = vv.length > 0 && vv.every((c) => SEL.has(c.id)); };
   const pintar = () => {
     const w = norm($('tQ').value).split(' ').filter(Boolean);
-    const l = vivos(t).filter((c) => { const hay = norm([c.nombre, c.ruc, c.tel, c.correo, c.dir].join(' ')); return w.every((x) => hay.includes(x)); }).sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')));
+    const l = vivos(t).filter((c) => { const hay = norm([c.nombre, c.ruc, c.tel, c.correo, c.dir].join(' ')); return w.every((x) => hay.includes(x)); }).sort((a, b) => String(a.nombre || '').replace(/^[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]+/, '').localeCompare(String(b.nombre || '').replace(/^[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]+/, '')));
     vis = l;
     $('tRes').textContent = l.length + ' registros' + (esP ? '' : (l.length > 400 ? ' · se muestran 400' : '') + ' · marcar todos');
     $('tList').innerHTML = l.slice(0, 400).map((c) => { const r = resumen(c); const wa = telWA(c.tel);
