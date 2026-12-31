@@ -660,6 +660,12 @@ tr.dk-F td{background:#EEF4FF}tr.dk-N td{background:#EEF8F1}tr.dk-C td{backgroun
 @media (max-width:760px){.li.cli3{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"c a v" "c d w"}.wachk{grid-area:c}.cli-a{grid-area:a}.cli-d{grid-area:d}.li.cli3 .v{grid-area:v}.wa1{grid-area:w;justify-self:end}}
 .li.cli3:not(:has(.wachk)){grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) 110px}
 @media (max-width:760px){.li.cli3:not(:has(.wachk)){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"a v" "d d"}}
+.dtabs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px}
+.dtabs .btn.c3d{flex-direction:column;gap:4px;min-height:66px;padding:8px 4px 7px;font-size:13.5px;line-height:1.1;white-space:normal;text-align:center;opacity:.82}
+.dtabs .btn.c3d span{display:block}
+.dtabs .btn.c3d.on{opacity:1;outline:3px solid #F5C451;outline-offset:2px;transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(0,0,0,.3),0 1px 0 var(--c3)!important}
+@media (max-width:1100px){.dtabs{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:560px){.dtabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.dtabs .btn.c3d{min-height:58px;font-size:12px}.dtabs .c3d > svg{width:23px!important;height:23px!important}}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -720,7 +726,7 @@ tr.dk-F td{background:#EEF4FF}tr.dk-N td{background:#EEF8F1}tr.dk-C td{backgroun
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31i';
+const APP_VER = '2026-12-31j';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -2128,7 +2134,7 @@ const itemCom = (c) => ({ k: 'K', c, num: c.num || '', cli: (S.prov.get(c.pr) ||
 const clsDoc = (d) => 'dk-' + (d.an ? 'X' : d.tp === 'P' && d.cot ? 'Q' : d.tp);
 const TIPOLD = { F: ['Facturas', 'Fact.', 'tf'], N: ['Notas de venta', 'N/V', 'tn'], C: ['Notas de crédito', 'N/C', 'tc'], P: ['Pedidos', 'Ped.', 'tp'], A: ['Abonos', 'Abono', 'ta'], X: ['Anulados', 'Anul.', 'tx'], K: ['Compras', 'Compra', 'tk'] };
 /** Ventana con casillas de resumen (por tipo y por forma de pago) y la lista de documentos en columnas */
-const leyendaDocs = () => '<div class="dkley"><span><i class="dk-F"></i>Factura</span><span><i class="dk-N"></i>Nota de venta</span><span><i class="dk-X"></i>Anulada</span><span><i class="dk-C"></i>Nota de crédito</span><span><i class="dk-P"></i>Pedido / cotización</span></div>';
+const leyendaDocs = () => '<div class="dkley"><span><i class="dk-F"></i>Factura</span><span><i class="dk-N"></i>Nota de venta</span><span><i class="dk-X"></i>Anulada</span><span><i class="dk-C"></i>Nota de crédito</span><span><i class="dk-P"></i>Pedido / cotización</span><span><i class="dk-K"></i>Compra</span></div>';
 function verListaDocs(titulo, items, ir){
   items = items.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
   const soloX = items.every((x) => x.k === 'X'); const cuenta = (x) => soloX || x.k !== 'X';
@@ -2166,16 +2172,20 @@ function verListaDocs(titulo, items, ir){
 let KPIDET = [];
 document.addEventListener('click', (e) => { const k = e.target.closest && e.target.closest('.kpi[data-kd]'); if (k && KPIDET[+k.dataset.kd]) KPIDET[+k.dataset.kd](); });
 
+/* Pestañas de Documentos: [tipo, nombre, icono, color 3D] */
+const DTABS = [['', 'Todos', 'list', 'cd'], ['F', 'Facturas', 'receipt', 'cb'], ['N', 'Notas de venta', 'ticket', 'cv'], ['K', 'Compras', 'truck', 'co'], ['P', 'Pedidos', 'clip', 'cp'],
+  ['Q', 'Cotizaciones', 'doc', 'ci3'], ['C', 'Notas de crédito', 'rotate', 'ck'], ['X', 'Anuladas', 'ban', 'cr'], ['A', 'Anfibus', 'sync', 'ct']];
 function pgDocs(){
   const prm = new URLSearchParams((location.hash.split('?')[1]) || '');
   const v = $('view');
   v.innerHTML = '<div class="pagehead"><h2>Documentos</h2><button class="btn sm c3d cv" id="dNueva">' + ic('plus') + 'Nueva venta</button></div>' +
-    '<div class="stack"><div class="seg" id="dTp"><button data-v="">Todos</button><button data-v="F">Facturas</button><button data-v="N">Notas de venta</button><button data-v="P">Pedidos</button><button data-v="Q">Cotizaciones</button><button data-v="C">Notas de crédito</button><button data-v="X">Anuladas</button><button data-v="A">Anfibus</button></div>' +
-    '<div class="card docfil"><div id="dPer"></div><div class="row docbus"><label class="fdl grow">Cliente<input class="in" id="dCli" type="search" list="dlCli" autocomplete="off" placeholder="Nombre, RUC o cédula del cliente"></label>' +
+    '<div class="stack"><div class="dtabs" id="dTp">' + DTABS.filter((x) => x[0] !== 'K' || puede('compras')).map((x) => '<button class="btn c3d ' + x[3] + '" data-v="' + x[0] + '">' + ic(x[2]) + '<span>' + x[1] + '</span></button>').join('') + '</div>' +
+    '<div class="card docfil"><div id="dPer"></div><div class="row docbus"><label class="fdl grow" id="dCliL">Cliente<input class="in" id="dCli" type="search" list="dlCli" autocomplete="off" placeholder="Nombre, RUC o cédula del cliente"></label>' +
     '<label class="fdl grow">N° de documento o producto<input class="in" id="dQ" type="search" placeholder="Ej.: 000000006 o tubo"></label>' +
-    '<label class="fdl">Estado<select class="in" id="dEst"><option value="">Todos los estados</option><option value="pend">Pedidos pendientes</option><option value="cxc">Por cobrar</option><option value="an">Anulados</option></select></label>' +
+    '<label class="fdl" id="dEstL">Estado<select class="in" id="dEst"><option value="">Todos los estados</option><option value="pend">Pedidos pendientes</option><option value="cxc">Por cobrar</option><option value="an">Anulados</option></select></label>' +
     '<button class="btn" id="dLimp" title="Quitar los filtros de búsqueda">' + ic('x') + 'Limpiar</button></div>' +
-    '<datalist id="dlCli">' + Array.from(new Set(vivos('cli').map((c) => c.nombre).filter(Boolean))).sort().map((n) => '<option value="' + h(n) + '">').join('') + '</datalist></div>' +
+    '<datalist id="dlCli">' + Array.from(new Set(vivos('cli').map((c) => c.nombre).filter(Boolean))).sort().map((n) => '<option value="' + h(n) + '">').join('') + '</datalist>' +
+    '<datalist id="dlProv">' + vivos('prov').map((c) => c.nombre).filter(Boolean).sort().map((n) => '<option value="' + h(n) + '">').join('') + '</datalist></div>' +
     '<div id="dRes" class="small muted"></div>' + leyendaDocs() + '<div class="card" style="padding:4px 10px"><div class="list" id="dList"></div></div></div>';
   $('dNueva').onclick = () => irA('vender');
   let tp = prm.get('tp') || '', F = null;
@@ -2183,6 +2193,9 @@ function pgDocs(){
   const pintar = () => {
     qsa('#dTp button').forEach((b) => b.classList.toggle('on', b.dataset.v === tp));
     const est = $('dEst').value, w = norm($('dQ').value).split(' ').filter(Boolean), wc = norm($('dCli').value).split(' ').filter(Boolean);
+    $('dCliL').firstChild.textContent = tp === 'K' ? 'Proveedor' : 'Cliente'; $('dCli').placeholder = tp === 'K' ? 'Nombre o RUC del proveedor' : 'Nombre, RUC o cédula del cliente';
+    $('dCli').setAttribute('list', tp === 'K' ? 'dlProv' : 'dlCli'); $('dEstL').classList.toggle('hide', tp === 'K');
+    if (tp === 'K') { pintarCompras(w, wc); return; }
     const verTodos = esAdmin() || puede('rep');
     let l = vivos('vta').filter((d) => (!tp || (tp === 'X' ? (d.an && d.tp !== 'P') : tp === 'A' ? d.anf : tp === 'Q' ? (d.tp === 'P' && d.cot) : tp === 'P' ? (d.tp === 'P' && !d.cot) : d.tp === tp)) && (verTodos || d.v === USR.id || d.anf));
     if (est === 'pend') l = l.filter((d) => d.tp === 'P' && !d.cv && !d.an);
@@ -2201,11 +2214,24 @@ function pgDocs(){
       '<div class="v" style="' + (d.an ? 'text-decoration:line-through;opacity:.5' : '') + '">' + money(d.tot) + '</div></div>').join('') +
       (l.length > 300 ? '<div class="empty small">Se muestran los 300 más recientes. Usa el buscador o el período.</div>' : '') : '<div class="empty"><b>Sin documentos</b>Cambia el período o los filtros.</div>';
   };
+  const pintarCompras = (w, wc) => {
+    let l = vivos('com');
+    if (wc.length) l = l.filter((c) => { const p = S.prov.get(c.pr) || {}; const hay = norm((p.nombre || '') + ' ' + (p.rs || '') + ' ' + (p.ruc || '')); return wc.every((x) => hay.includes(x)); });
+    if (w.length) l = l.filter((c) => { const hay = norm((c.num || '') + ' ' + nomProv(c.pr) + ' ' + (c.it || []).map((x) => x.n + ' ' + x.p).join(' ')); return w.every((x) => hay.includes(x)); });
+    l = l.filter((c) => enRango(c.f, F)).sort((a, b) => (b.f || '').localeCompare(a.f || '') || (b.ts || 0) - (a.ts || 0));
+    const tot = r2(l.filter((c) => !c.an).reduce((t, c) => t + (Number(c.tot) || 0), 0));
+    $('dRes').innerHTML = '<b>' + l.length + '</b> compras · ' + h(F.txt) + ' · Comprado: <b>' + money(tot) + '</b>';
+    $('dList').innerHTML = l.length ? l.slice(0, 300).map((c) => '<div class="li ' + (c.an ? 'dk-X' : 'dk-K') + '" data-com="' + h(c.id) + '"><div class="grow"><div class="t">' + (c.td === 'ND' ? 'Nota de débito ' : 'Compra ') + h(c.num || '') +
+      (c.an ? ' <span class="badge warn">Anulada</span>' : '') + (c.anf ? ' <span class="badge info">Anfibus</span>' : '') + '</div>' +
+      '<div class="s">' + fechaTxt(c.f) + ' · ' + h(nomProv(c.pr)) + ' · ' + (c.it || []).length + ' productos · ' + FPCOM(c) + (c.venc && !c.an ? ' · vence ' + fechaTxt(c.venc) : '') + '</div></div>' +
+      '<div class="v" style="' + (c.an ? 'text-decoration:line-through;opacity:.5' : '') + '">' + money(c.tot) + '</div></div>').join('') +
+      (l.length > 300 ? '<div class="empty small">Se muestran las 300 más recientes. Usa el buscador o el período.</div>' : '') : '<div class="empty"><b>Sin compras</b>Cambia el período o los filtros.</div>';
+  };
   $('dTp').onclick = (e) => { const b = e.target.closest('button'); if (b) { tp = b.dataset.v; pintar(); } };
   $('dQ').oninput = pintar; $('dEst').onchange = pintar; $('dCli').oninput = pintar;
   $('dLimp').onclick = () => { $('dQ').value = ''; $('dCli').value = ''; $('dEst').value = ''; pintar(); };
   $('dRes').onclick = (e) => { if (e.target.closest('#dTodo') && perD) perD.poner('todo'); };
-  $('dList').onclick = (e) => { const d = e.target.closest('[data-id]'); if (d) verDocumento(S.vta.get(d.dataset.id)); };
+  $('dList').onclick = (e) => { const c = e.target.closest('[data-com]'); if (c) { verCompra(S.com.get(c.dataset.com)); return; } const d = e.target.closest('[data-id]'); if (d) verDocumento(S.vta.get(d.dataset.id)); };
   const perD = filtroPeriodo($('dPer'), 'docs', (f) => { F = f; pintar(); }, true, { fechas: true });
 }
 
