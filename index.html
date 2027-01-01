@@ -708,6 +708,12 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
   .pagehead.vhead .estbadge{grid-column:1/-1;width:100%!important}
   .vhead .vlg{display:none}.vhead .vsh{display:inline!important}
 }
+.provbus{display:flex;flex-direction:column;gap:5px;flex:1 1 100%;width:100%;margin-bottom:6px}
+.provbus,.provbus input{min-width:0}.grid2 > label{min-width:0}
+.provbus .micwrap,.provbus > .row{min-width:0}
+.provchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.provchips:empty{display:none}
+.provchips .chip{border:1px solid #E3B341;background:#FFF8E1;color:#6b4a00;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.provchips .chip.on{background:#C98A12;border-color:#C98A12;color:#fff}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -768,7 +774,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31n';
+const APP_VER = '2026-12-31o';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -1696,6 +1702,34 @@ function micEnBuscadores(raiz){
   });
 }
 if (hayVoz()) new MutationObserver(() => micEnBuscadores()).observe(document.documentElement, { childList: true, subtree: true });
+
+/* Lista de proveedores con buscador: escribes una palabra (ej.: PROMESA) y se muestran solo los proveedores que la tienen
+   en el nombre, razón social, RUC, correo o ciudad; el primero queda elegido y los demás salen como botones para tocar. */
+const SEL_PROV = '#coProv, #ecPr, #vpPr, #ctPr';
+function provBuscable(sel){
+  if (!sel || sel.dataset.pb) return; sel.dataset.pb = '1';
+  const box = document.createElement('div'); box.className = 'provbus';
+  box.innerHTML = '<input class="in" type="search" placeholder="Buscar proveedor (ej.: promesa)" autocomplete="off"><div class="provchips"></div>';
+  const ref = sel.parentNode.style.flexWrap === 'nowrap' ? sel.parentNode : sel; ref.parentNode.insertBefore(box, ref);
+  const inp = box.querySelector('input'), chips = box.querySelector('.provchips');
+  let todas = null;
+  const txtProv = (o) => { const p = S.prov.get(o.value) || {}; return norm([o.textContent, p.nombre, p.rs, p.ruc, p.correo, p.ciu, p.dir, p.tel].filter(Boolean).join(' ')); };
+  const elegir = (val) => { if (sel.value !== val) { sel.value = val; sel.dispatchEvent(new Event('change', { bubbles: true })); } };
+  inp.addEventListener('input', () => {
+    const w = norm(inp.value).split(' ').filter(Boolean);
+    if (!w.length) { if (todas) { const v = sel.value; sel.innerHTML = todas; sel.value = v; todas = null; } chips.innerHTML = ''; return; }
+    if (!todas) todas = sel.innerHTML;
+    const tmp = document.createElement('select'); tmp.innerHTML = todas;
+    const ops = Array.from(tmp.options), vacia = ops.find((o) => !o.value), ok = ops.filter((o) => o.value && w.every((x) => txtProv(o).includes(x)));
+    const v = sel.value;
+    sel.innerHTML = (vacia ? vacia.outerHTML : '') + ok.map((o) => o.outerHTML).join('');
+    if (ok.some((o) => o.value === v)) sel.value = v; else if (ok.length) elegir(ok[0].value); else sel.value = '';
+    chips.innerHTML = ok.length ? (ok.length > 1 ? '<span class="small muted">' + ok.length + ' proveedores:</span>' : '') + (ok.length > 1 ? ok.slice(0, 12).map((o) => '<button type="button" class="chip' + (o.value === sel.value ? ' on' : '') + '" data-pv="' + h(o.value) + '">' + h(o.textContent) + '</button>').join('') : '<span class="small" style="color:#1E8C3A;font-weight:700">✓ ' + h(ok[0].textContent) + '</span>')
+      : '<span class="small" style="color:#B12A18;font-weight:700">Ningún proveedor tiene «' + h(inp.value) + '»</span>';
+  });
+  chips.addEventListener('click', (e) => { const b = e.target.closest('[data-pv]'); if (!b) return; elegir(b.dataset.pv); chips.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === b)); });
+}
+new MutationObserver(() => { document.querySelectorAll(SEL_PROV).forEach(provBuscable); }).observe(document.documentElement, { childList: true, subtree: true });
 
 function montarBuscador(cont, onPick, opts){
   opts = opts || {};
