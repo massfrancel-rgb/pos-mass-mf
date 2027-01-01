@@ -796,7 +796,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2027-01-01a';
+const APP_VER = '2027-01-01b';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -2313,8 +2313,11 @@ async function abrirCajaMass(venta, F, det){
   if (venta != null) { q.set('venta', venta.toFixed(2)); q.set('fecha', F.desde); if (F.vend) q.set('vend', nomVend(F.vend)); Object.keys(det || {}).forEach((k) => q.set(k, det[k].toFixed(2))); q.set('origen', 'pos'); }
   const url = CAJA_MASS_URL + (venta != null ? '?' + q.toString() : '');
   let copiado = false;
-  if (venta != null) { try { await navigator.clipboard.writeText(venta.toFixed(2)); copiado = true; } catch (e) { /* sin permiso para copiar */ } }
-  window.open(url, 'cajamass');
+  const copia = venta != null && navigator.clipboard ? navigator.clipboard.writeText(venta.toFixed(2)).then(() => { copiado = true; }).catch(() => {}) : Promise.resolve();
+  // Se abre con un enlace normal (no con window.open): así Windows/Android pueden abrirlo en la APP instalada de Caja MASS
+  // cuando esa app tiene activado "Abrir vínculos compatibles" (en el navegador: edge://apps o chrome://apps).
+  const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+  await copia;
   toast(venta != null ? 'Venta diaria ' + money(venta) + (copiado ? ' copiada: pégala en VENTA DIARIA con Ctrl+V (en el celular: mantener presionado → Pegar).' : '.') : 'Abriendo Cierre de Caja MASS.');
 }
 let KPIDET = [];
