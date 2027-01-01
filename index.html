@@ -810,7 +810,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2027-01-01g';
+const APP_VER = '2027-01-01h';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -1085,7 +1085,12 @@ async function putMuchos(t, recs){
   programarSync();
 }
 async function borrar(t, id){ const r = S[t].get(id); if (!r) return; r._d = 1; await put(t, r); }
-const vivos = (t) => { const l = Array.from(S[t].values()).filter((r) => !r._d); return t === 'com' ? sinDupCom(l) : l; };
+const vivos = (t) => { const l = Array.from(S[t].values()).filter((r) => !r._d); return t === 'com' ? sinDupCom(l) : t === 'vta' ? sinDupVta(l) : l; };
+/* Venta del POS enviada a Anfibus (aenv, aest ok, aid): cuando ya llegó la misma venta desde Anfibus (afv-<aid>), se muestra solo la de Anfibus */
+function sinDupVta(l){
+  if (!l.some((v) => v.aenv && v.aid)) return l;
+  return l.filter((v) => !(v.aenv && v.aest === 'ok' && v.aid && (() => { const a = S.vta.get('afv-' + v.aid); return a && !a._d; })()));
+}
 /* Compras de Anfibus (las envía el servidor, anf:1): si la misma factura (RUC del proveedor + número) ya se ingresó en el POS, se muestra solo la del POS */
 const secNum = (n) => parseInt(String(n || '').replace(/^.*?(\d+)\D*$/, '$1'), 10) || 0;
 function sinDupCom(l){
