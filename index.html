@@ -792,7 +792,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31s';
+const APP_VER = '2026-12-31t';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -1149,9 +1149,12 @@ async function marcarFacturadaAnf(v){
 function calcStock(){
   const st = new Map(); const add = (id, q) => st.set(id, r2((st.get(id) || 0) + q));
   S.mov.forEach((m) => { if (!m._d) add(m.p, Number(m.q) || 0); });
-  S.com.forEach((c) => { if (!c._d && !c.an && !c.anf) (c.it || []).forEach((x) => add(x.p, Number(x.q) || 0)); });   // las compras de Anfibus no tocan el stock (ya llega del inventario de Anfibus)
+  S.com.forEach((c) => { if (!c._d && !c.an) (c.it || []).forEach((x) => add(x.p, Number(x.q) || 0)); });
   // los pedidos del Catálogo MASS pendientes separan stock (al facturarlos lo descuenta la factura)
-  S.vta.forEach((v) => { if (!v._d && !v.an && !v.anf && (v.tp !== 'P' || (v.cat && !v.cv))) (v.it || []).forEach((x) => add(x.p, -(Number(x.q) || 0))); });
+  S.vta.forEach((v) => { if (!v._d && !v.an && (v.tp !== 'P' || (v.cat && !v.cv))) (v.it || []).forEach((x) => add(x.p, -(Number(x.q) || 0))); });
+  // IMPORTANTE: esta cuenta debe ser IGUAL a catCalcStock_ de la nube (Catalogo.gs). La nube calcula los ajustes para que el
+  // resultado sea el stock de Anfibus; si aquí se sumara o restara distinto (por ejemplo, saltando las ventas o compras de Anfibus),
+  // el stock del POS no coincidiría con Anfibus.
   STOCK = st; dirtyStock = false;
 }
 
@@ -3719,7 +3722,7 @@ function verCompra(c){
     (c.an ? '<div class="note warn" style="margin-bottom:10px">Anulada el ' + fechaTxt(c.an.f) + ' por ' + h(nomVend(c.an.v)) + '</div>' : '') +
     '<p style="margin-top:0"><b>' + h(nomProv(c.pr)) + '</b> · ' + fechaTxt(c.f) + ' · ' + (c.anf ? 'Registrada en Anfibus' + (c.pl ? ' · plazo ' + c.pl + ' días (vence ' + fechaTxt(c.venc) + ')' : '') + (c.aut ? ' · Autorización ' + h(c.aut) : '') : (c.fp === 'cr' ? 'Crédito ' + c.pl + ' días (vence ' + fechaTxt(c.venc) + ')' : 'Contado') + ' · registró ' + h(nomVend(c.v))) + '</p>' +
     (c.anf && c.ret ? '<div class="note" style="margin-bottom:8px">Retenciones: renta <b>' + money(c.ret.ren) + '</b> · IVA <b>' + money(c.ret.iva) + '</b></div>' : '') +
-    (c.anf ? '<div class="note" style="margin-bottom:8px">Esta compra viene de Anfibus: se ve aquí para consultar, pero no se edita ni suma stock en el POS (el stock llega del inventario de Anfibus).</div>' : '') +
+    (c.anf ? '<div class="note" style="margin-bottom:8px">Esta compra viene de Anfibus: se ve aquí para consultar y no se edita en el POS. El stock del POS siempre queda igual al de Anfibus.</div>' : '') +
     '<div class="tblwrap"><table class="tbl"><thead><tr><th class="n">Cant.</th><th>Producto</th><th class="n">Costo</th><th class="n">IVA</th><th class="n">Subtotal</th></tr></thead><tbody>' +
     (c.it || []).map((x) => '<tr><td class="n">' + numf(x.q) + '</td><td>' + h(x.n) + '<div class="small muted">' + h(x.p) + '</div></td><td class="n">' + money(x.co) + '</td><td class="n">' + (x.iva || 0) + '%</td><td class="n">' + money(x.co * x.q) + '</td></tr>').join('') +
     '</tbody><tfoot><tr><td colspan="4">Subtotal ' + cfg().iva + '% ' + money(t.sub12) + ' · 0% ' + money(t.sub0) + ' · IVA ' + money(t.iva) + '</td><td class="n">' + money(t.tot) + '</td></tr></tfoot></table></div>' + '<div style="margin-top:10px">' + casillasCompra(c.it) + '</div>' + (ff ? '<div class="row" style="margin-top:10px"><img src="' + ff + '" alt="Factura" class="ffmini" id="vcFoto"><span class="small muted">Foto de la factura · toca para ver</span></div>' : '') + (nds.length ? '<div class="note warn" style="margin-top:10px">Notas de débito: ' + nds.map((n) => '<b>' + h(n.num || 's/n') + '</b> ' + h(n.conc || '') + ' (' + money(n.tot) + ')').join(', ') + '</div>' : '') + (c.nota ? '<p>Nota: ' + h(c.nota) + '</p>' : ''),
