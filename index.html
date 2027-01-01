@@ -736,6 +736,16 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
 .cajamass img{width:40px;height:40px;border-radius:8px;flex:none}.cajamass b{color:#F5C451}.cajamass .grow > b{display:block;font-size:16px}.cajamass span{font-size:13px}
 .cajamass .btn.cw{--c1:#F5C451;--c2:#C98A12;--c3:#8a5a00;color:#2b1d00!important}
 @media (max-width:640px){.cajamass .btn{width:100%;justify-content:center}}
+/* Cierre de caja: tarjetas más compactas y "Efectivo a entregar" destacado */
+.kpis .kpi.ks{padding:7px 10px 6px}.kpis .kpi.ks b{font-size:17px}.kpis .kpi.ks span{font-size:12.5px}.kpis .kpi.ks span svg{width:21px;height:21px;padding:3px}.kpis .kpi.ks small{font-size:11.5px}.kpis .kpi.ks.kpic em{font-size:11px;margin-top:2px}
+.kpis{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}
+.kpis .kpi.ks.kbig{grid-column:span 3;background:linear-gradient(135deg,#1E8C3A,#0F6A2A)!important;border:2px solid #F5C451!important;color:#fff;box-shadow:0 0 0 3px rgba(245,196,81,.35),0 6px 14px rgba(0,0,0,.25)!important;display:flex;flex-direction:column;justify-content:center;padding:10px 16px}
+.kpis .kpi.ks.kbig span{color:#fff;font-size:15px}.kpis .kpi.ks.kbig span svg{background:#F5C451;color:#0F6A2A;width:26px;height:26px}
+.kpis .kpi.ks.kbig b{font-size:30px;color:#F5C451;text-shadow:0 2px 2px rgba(0,0,0,.35)}.kpis .kpi.ks.kbig small{color:#e6f7ea}.kpis .kpi.ks.kbig.kpic em{color:#F5C451!important}
+@media (max-width:640px){.kpis{grid-template-columns:1fr 1fr}.kpis .kpi.ks.kbig{grid-column:1/-1}.kpis .kpi.ks.kbig b{font-size:26px}}
+.fpill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;border:1px solid transparent}
+.fpe{background:#DDF4E3;color:#136B2E;border-color:#9FD9AE}.fpt{background:#DCE8FF;color:#1D4ED8;border-color:#A9C3F5}.fpj{background:#EDE2FF;color:#6D28D9;border-color:#C9B3F2}.fpc{background:#FFF1C9;color:#8A5A00;border-color:#EBCB73}.fpo{background:#EEE;color:#555;border-color:#ddd}
+@media (max-width:640px){.cajamass{padding:6px;margin-bottom:8px;background:none;border:0;box-shadow:none}.cajamass img,.cajamass .grow{display:none}.cajamass .btn{width:100%;padding:6px 10px!important;font-size:13px!important}}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -796,7 +806,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2027-01-01e';
+const APP_VER = '2027-01-01f';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -2327,6 +2337,12 @@ async function abrirCajaMass(venta, F, det){
   await copia;
   toast(venta != null ? 'Venta diaria ' + money(venta) + (copiado ? ' copiada: pégala en VENTA DIARIA con Ctrl+V (en el celular: mantener presionado → Pegar).' : '.') : 'Abriendo Cierre de Caja MASS.');
 }
+/* Orden de las tarjetas del Cierre de caja; "Efectivo a entregar" va al final y más grande */
+const ORDEN_CAJA = ['Total vendido', 'Facturado en Anfibus', 'Transferencias', 'Tarjeta', 'Cheques', 'Otras formas', 'Ventas a crédito', 'Notas de crédito', 'Compras', 'Anulados', 'Efectivo a entregar'];
+const ordenCaja = (l) => l.slice().sort((a, b) => ORDEN_CAJA.indexOf(a[0]) - ORDEN_CAJA.indexOf(b[0]));
+/* Forma de pago con color: efectivo verde, transferencia azul, tarjeta morado, crédito ámbar */
+const FP_COLOR = { ef: 'fpe', tr: 'fpt', tj: 'fpj', cr: 'fpc', ch: 'fpo', ot: 'fpo', anf: 'fpo', nc: 'fpo' };
+const pillsFp = (v) => Object.keys(pagosDe(v)).map((k) => '<span class="fpill ' + (FP_COLOR[k] || 'fpo') + '">' + h((FPREP[k] || nomFp(v)).replace(' (sin forma de pago)', '')) + '</span>').join(' ');
 let KPIDET = [];
 document.addEventListener('click', (e) => { const k = e.target.closest && e.target.closest('.kpi[data-kd]'); if (k && KPIDET[+k.dataset.kd]) KPIDET[+k.dataset.kd](); });
 
@@ -5201,7 +5217,7 @@ function pgReportes(){
     ultimo = Object.assign({ nombre: def[1], titulo: def[1] + (sinPeriodo ? '' : ' · ' + F.txt) }, R);
     if (ultimo.raw == null && R._ord && so) ultimo.filasExp = R._ord.map((i) => R.filas[i]);
     $('rOut').innerHTML = '<h3 style="margin:2px 0 10px">' + h(ultimo.titulo) + (F.vend && !sinPeriodo ? ' · ' + h(nomVend(F.vend)) : '') + (RO.cat && (def[6] || []).includes('cat') ? ' · ' + h(RO.cat) : '') + '</h3>' + (R.htmlTop || '') +
-      (R.kpis ? '<div class="kpis" style="margin-bottom:12px">' + R.kpis.map((k, i) => { const es = estiloKpi(k[0], i); return '<div class="kpi ks ' + es[1] + (k[3] ? ' kpic" data-kd="' + i + '" role="button" title="Ver el detalle"' : '"') + '><span>' + ic(es[0]) + h(k[0]) + '</span><b>' + k[1] + '</b>' + (k[2] ? '<small>' + h(k[2]) + '</small>' : '') + (k[3] ? '<em>Ver detalle ›</em>' : '') + '</div>'; }).join('') + '</div>' : '') +
+      (R.kpis ? '<div class="kpis" style="margin-bottom:12px">' + R.kpis.map((k, i) => { const es = estiloKpi(k[0], i); return '<div class="kpi ks ' + es[1] + (R.kbig === k[0] ? ' kbig' : '') + (k[3] ? ' kpic" data-kd="' + i + '" role="button" title="Ver el detalle"' : '"') + '><span>' + ic(es[0]) + h(k[0]) + '</span><b>' + k[1] + '</b>' + (k[2] ? '<small>' + h(k[2]) + '</small>' : '') + (k[3] ? '<em>Ver detalle ›</em>' : '') + '</div>'; }).join('') + '</div>' : '') +
       (R.html || '') + (R.cab && R._ord ? barraOrden(R, so) : '') + (R.cab ? tablaRep(R) : '');
     if (R.after) R.after($('rOut'));
   };
@@ -5424,13 +5440,14 @@ const REP = {
         (unDia ? 'Venta diaria del ' + fechaTxt(F.desde) + (F.vend ? ' · ' + h(nomVend(F.vend)) : '') + ': <b>' + money(totVend) + '</b> · se copia y se abre la app' : 'Elige un solo día (por ejemplo «Hoy») para pasar la venta diaria') +
         '</span></div><button class="btn c3d cw" id="cmAbrir">' + ic('cash') + 'Abrir Cierre de Caja MASS</button></div>',
       after: (cont) => { const b = cont.querySelector('#cmAbrir'); if (b) b.onclick = () => abrirCajaMass(unDia ? totVend : null, F, { ef: r2(ingresoEf), tr: r2(porFp.tr + abFp.tr), tj: r2(porFp.tj + (abFp.tj || 0)), cr: r2(porFp.cr || 0) }); },
-      kpis: [['Efectivo a entregar', money(ingresoEf), 'Ventas ' + money(porFp.ef) + ' + abonos ' + money(abFp.ef), det('Efectivo a entregar', 'ef')], ['Transferencias', money(porFp.tr + abFp.tr), '', det('Transferencias', 'tr')], ['Tarjeta', money(porFp.tj + (abFp.tj || 0)), '', det('Tarjeta', 'tj')], ['Ventas a crédito', money(porFp.cr), '', det('Ventas a crédito', 'cr')],
+      kbig: 'Efectivo a entregar',
+      kpis: ordenCaja([['Efectivo a entregar', money(ingresoEf), 'Ventas ' + money(porFp.ef) + ' + abonos ' + money(abFp.ef), det('Efectivo a entregar', 'ef')], ['Transferencias', money(porFp.tr + abFp.tr), '', det('Transferencias', 'tr')], ['Tarjeta', money(porFp.tj + (abFp.tj || 0)), '', det('Tarjeta', 'tj')], ['Ventas a crédito', money(porFp.cr), '', det('Ventas a crédito', 'cr')],
         ...(porFp.ch ? [['Cheques', money(porFp.ch), '', det('Cheques', 'ch')]] : []), ...(porFp.ot ? [['Otras formas', money(porFp.ot), 'Compensación y otros', det('Otras formas de pago', 'ot')]] : []),
         ['Facturado en Anfibus', money(vAnf.reduce((s, v) => s + v.tot, 0)), vAnf.filter((v) => v.tp === 'F').length + ' fact. · ' + vAnf.filter((v) => v.tp === 'N').length + ' N/V' + (() => { const sp = vAnf.filter((v) => v.tp !== 'C' && !v.pg).length; return sp ? ' · ' + sp + ' sin forma de pago' : ' · ya repartido en las tarjetas'; })(), () => verListaDocs('Facturado en Anfibus · ' + tit, vAnf.map(itemVta))],
         ['Notas de crédito', money(Math.abs(nc.reduce((s, v) => s + v.tot, 0))), nc.length + ' documentos', () => verListaDocs('Notas de crédito · ' + tit, nc.map(itemVta))], ...(puede('compras') ? [['Compras', money(comp.reduce((s, c) => s + (Number(c.tot) || 0), 0)), comp.length + ' compras', () => verListaDocs('Compras · ' + tit, comp.map(itemCom))]] : []),
-        ['Total vendido', money(vs.reduce((s, v) => s + v.tot, 0)), vs.length + ' documentos', () => verListaDocs('Total vendido · ' + tit, vs.map(itemVta))], ['Anulados', String(an.length), money(an.reduce((s, v) => s + v.tot, 0)), () => verListaDocs('Anulados · ' + tit, an.map(itemAnul))]],
+        ['Total vendido', money(vs.reduce((s, v) => s + v.tot, 0)), vs.length + ' documentos', () => verListaDocs('Total vendido · ' + tit, vs.map(itemVta))], ['Anulados', String(an.length), money(an.reduce((s, v) => s + v.tot, 0)), () => verListaDocs('Anulados · ' + tit, an.map(itemAnul))]]),
       cab: ['Hora', 'Documento', 'Cliente', 'Vendedor', 'Forma', 'Total'], num: [5], fmt: { 5: M$ },
-      filas: vs.sort((a, b) => a.ts - b.ts).map((v) => [fechaTxt(v.f) + ' ' + horaTxt(v.ts), docNom(v) + ' ' + v.num, h(nomCli(v)), h(vendDe(v)), h(nomFp(v)), v.tot])
+      filas: vs.sort((a, b) => a.ts - b.ts).map((v) => [fechaTxt(v.f) + ' ' + horaTxt(v.ts), docNom(v) + ' ' + v.num, h(nomCli(v)), h(vendDe(v)), pillsFp(v), v.tot])
         .concat(abonos.map(({ v, a }) => [fechaTxt(a.f), 'Abono a ' + v.num, h(nomCli(v)), h(nomVend(a.v)), FPAGO[a.fp], a.m])),
       rk: vs.map((v) => v.tp).concat(abonos.map(() => 'A')),
       pie: ['', '', '', '', 'Total', r2(vs.reduce((s, v) => s + v.tot, 0) + abonos.reduce((s, x) => s + x.a.m, 0))]
