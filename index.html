@@ -775,7 +775,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31p';
+const APP_VER = '2026-12-31q';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -2236,7 +2236,7 @@ function verListaDocs(titulo, items, ir, extra){
   const ks = Object.keys(TIPOLD).filter((k) => porK[k]);
   const caja = (lbl, n, t, cl, flt) => '<button type="button" class="ldc ' + cl + '"' + (flt ? ' data-flt="' + h(flt) + '"' : '') + '><span>' + h(lbl) + '</span><b>' + money(t) + '</b><small>' + n + (n === 1 ? ' documento' : ' documentos') + '</small></button>';
   const hm = (x) => (x.f && x.f !== hoyISO() ? fechaTxt(x.f) + ' ' : '') + (x.ts ? new Date(x.ts).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }) : '');
-  const fila = (x, i) => '<button type="button" class="ldf dk-' + x.k + '" data-i=""' + i + '" data-k="' + x.k + '" data-fp="' + h(x.fp || '—') + '"><span class="ldt ' + TIPOLD[x.k][2] + '">' + TIPOLD[x.k][1] + '</span>' +
+  const fila = (x, i) => '<button type="button" class="ldf dk-' + x.k + '" data-i="' + i + '" data-k="' + x.k + '" data-fp="' + h(x.fp || '—') + '"><span class="ldt ' + TIPOLD[x.k][2] + '">' + TIPOLD[x.k][1] + '</span>' +
     '<span class="ldn"><b>' + h(x.num) + '</b><small>' + hm(x) + '</small></span><span class="ldcli">' + h(x.cli) + '<small>' + h(x.ven) + (x.why ? ' · Motivo: ' + h(x.why) : '') + '</small></span><span class="ldfp">' + h(x.fp) + '</span><span class="ldm' + (x.m < 0 ? ' neg' : '') + (x.k === 'X' ? ' tach' : '') + '">' + money(x.m) + '</span></button>';
   const fps = Object.keys(porF);
   const m = modal({ title: titulo, wide: true, cls: 'ldmod',
