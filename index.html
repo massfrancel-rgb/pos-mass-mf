@@ -715,6 +715,23 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
 .provchips .chip{border:1px solid #E3B341;background:#FFF8E1;color:#6b4a00;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .provchips .chip.on{background:#C98A12;border-color:#C98A12;color:#fff}
 .ccprod{margin-bottom:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff}.ccprod summary{cursor:pointer;font-size:15px}
+/* Inventario en el celular: más compacto y ordenado */
+@media (max-width:760px){
+  .pagehead.ihead{display:flex;flex-wrap:wrap;gap:7px}
+  .pagehead.ihead h2{flex:1 1 100%;margin:0}
+  .pagehead.ihead > .btn{flex:1 1 28%;min-width:0;justify-content:center;margin:0 0 3px;font-size:11.5px!important;letter-spacing:.01em!important;padding:4px 6px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pagehead.ihead > #iAnf{flex:1 1 44%}
+  .ihead .vlg{display:none}.ihead .vsh{display:inline!important}
+  .pagehead.ihead > .estbadge{flex:1 1 44%;width:auto!important;min-width:0;font-size:10.5px!important;padding:4px 8px!important;white-space:nowrap;overflow:hidden}
+  .pagehead.ihead > .estbadge .eb-t{display:inline!important;overflow:hidden;text-overflow:ellipsis}
+  .pagehead.ihead > .btn > svg{width:18px!important;height:18px!important}
+  .row.ifil{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .row.ifil #pFil{grid-column:1/-1}
+  .row.ifil select{width:100%!important;min-width:0;font-size:14px}
+  #iTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible}
+  #iTabs .b3s{flex-direction:column;gap:3px;font-size:11.5px;padding:5px 4px!important;white-space:normal;text-align:center;line-height:1.15}
+  #iTabs .b3s svg{width:19px;height:19px}
+}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -775,7 +792,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31r';
+const APP_VER = '2026-12-31s';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -1090,7 +1107,7 @@ async function pedirRevisionAnf(b){
 }
 function pintarBtnAnf(){
   const b = $('iAnf'); if (!b) return;
-  b.innerHTML = ic('rotate') + (anfPedidaPend() ? 'Revisión pedida ' + horaTxt(Number(ls.get('anfPide', 0))) + '…' : 'Pedir revisión completa');
+  b.innerHTML = ic('rotate') + (anfPedidaPend() ? 'Revisión pedida ' + horaTxt(Number(ls.get('anfPide', 0))) + '…' : '<span class="vlg">Pedir revisión completa</span><span class="vsh">Revisión completa</span>');
 }
 /* ---- Botón "Por facturar en Anfibus" (pantalla Vender) ---- */
 const pendAnfLista = () => vivos('vta').filter(pendAnfibus).sort((x, y) => (y.ts || 0) - (x.ts || 0));
@@ -2858,7 +2875,7 @@ function pgInventario(){
   let tab = prm.get('t') || ls.get('invTab', 'prod');
   if (tab === 'conteo' && !puede('inv')) tab = 'prod';
   const v = $('view');
-  v.innerHTML = '<div class="pagehead"><h2>Inventario</h2>' + '<button class="btn sm c3d ca" id="iEtq">' + ic('barcode') + 'Etiquetas</button>' + (puede('prod') ? '<button class="btn sm c3d cb" id="iFr">⚡ Fotos rápidas</button>' : '') + (puede('prod') ? '<button class="btn sm c3d cv" id="iNuevo">' + ic('plus') + 'Producto</button>' : '') + (esAdmin() && anfCfg() ? '<button class="btn sm c3d cp" id="iAnf" title="Pone el stock, precios y productos igual que Anfibus en 1 o 2 minutos"></button>' : '') + '</div>' +
+  v.innerHTML = '<div class="pagehead ihead"><h2>Inventario</h2>' + '<button class="btn sm c3d ca" id="iEtq">' + ic('barcode') + 'Etiquetas</button>' + (puede('prod') ? '<button class="btn sm c3d cb" id="iFr">⚡ Fotos rápidas</button>' : '') + (puede('prod') ? '<button class="btn sm c3d cv" id="iNuevo">' + ic('plus') + 'Producto</button>' : '') + (esAdmin() && anfCfg() ? '<button class="btn sm c3d cp" id="iAnf" title="Pone el stock, precios y productos igual que Anfibus en 1 o 2 minutos"></button>' : '') + '</div>' +
     '<div class="tabs" id="iTabs"><button class="b3s ct" data-t="prod">' + ic('box') + 'Productos y stock</button>' + (puede('inv') ? '<button class="b3s cb" data-t="conteo">' + ic('scan') + 'Conteo con escáner</button><button class="b3s co" data-t="mov">' + ic('rotate') + 'Ajustes de stock</button>' : '') + '</div><div id="iBody"></div>';
   if ($('iNuevo')) $('iNuevo').onclick = () => editarProducto(null);
   if ($('iFr')) $('iFr').onclick = fotosRapidas;
@@ -2881,7 +2898,7 @@ function invProductos(){
   const cats = categorias();
   b.innerHTML = '<div class="stack"><div class="searchbar"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' + IC.search + '</svg>' +
     '<input class="in grow" id="pQ" type="search" placeholder="Buscar nombre, código o código de barras"><button class="btn pri icon" id="pScan" aria-label="Escanear">' + ic('scan') + '</button></div>' +
-    '<div class="row"><select class="in" id="pCat" style="flex:1 1 180px;width:auto"><option value="">Todas las categorías</option>' + cats.map((c) => '<option>' + h(c) + '</option>').join('') + '</select>' +
+    '<div class="row ifil"><select class="in" id="pCat" style="flex:1 1 180px;width:auto"><option value="">Todas las categorías</option>' + cats.map((c) => '<option>' + h(c) + '</option>').join('') + '</select>' +
     '<select class="in" id="pMar" style="flex:1 1 180px;width:auto" title="Filtrar por marca"></select>' +
     '<select class="in" id="pFil" style="flex:1 1 180px;width:auto"><option value="">Todos</option><option value="bajo">Stock bajo el mínimo</option><option value="cero">Stock 0 (sin stock)</option><option value="neg">Stock negativo</option><option value="con">Con stock</option><option value="sinb">Sin código de barras</option><option value="sinc">Sin costo</option></select></div>' +
     '<div class="stseg b3row" id="pSeg"><button class="b3s cd" data-v="">' + ic('list') + 'Todos <b></b></button><button class="b3s cv" data-v="con">' + ic('check') + 'Con stock <b></b></button><button class="b3s cr" data-v="cero">' + ic('ban') + 'Stock 0 <b></b></button><button class="b3s ca" data-v="bajo">' + ic('alert') + 'Bajo el mínimo <b></b></button></div>' +
