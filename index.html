@@ -714,6 +714,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
 .provchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.provchips:empty{display:none}
 .provchips .chip{border:1px solid #E3B341;background:#FFF8E1;color:#6b4a00;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .provchips .chip.on{background:#C98A12;border-color:#C98A12;color:#fff}
+.ccprod{margin-bottom:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff}.ccprod summary{cursor:pointer;font-size:15px}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -774,7 +775,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31o';
+const APP_VER = '2026-12-31p';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -2226,7 +2227,7 @@ const clsDoc = (d) => 'dk-' + (d.an ? 'X' : d.tp === 'P' && d.cot ? 'Q' : d.tp);
 const TIPOLD = { F: ['Facturas', 'Fact.', 'tf'], N: ['Notas de venta', 'N/V', 'tn'], C: ['Notas de crédito', 'N/C', 'tc'], P: ['Pedidos', 'Ped.', 'tp'], A: ['Abonos', 'Abono', 'ta'], X: ['Anulados', 'Anul.', 'tx'], K: ['Compras', 'Compra', 'tk'] };
 /** Ventana con casillas de resumen (por tipo y por forma de pago) y la lista de documentos en columnas */
 const leyendaDocs = () => '<div class="dkley"><span><i class="dk-F"></i>Factura</span><span><i class="dk-N"></i>Nota de venta</span><span><i class="dk-X"></i>Anulada</span><span><i class="dk-C"></i>Nota de crédito</span><span><i class="dk-P"></i>Pedido / cotización</span><span><i class="dk-K"></i>Compra</span></div>';
-function verListaDocs(titulo, items, ir){
+function verListaDocs(titulo, items, ir, extra){
   items = items.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
   const soloX = items.every((x) => x.k === 'X'); const cuenta = (x) => soloX || x.k !== 'X';
   const tot = r2(items.reduce((t, x) => t + (cuenta(x) ? x.m : 0), 0)); const nTot = items.filter(cuenta).length;
@@ -2239,7 +2240,7 @@ function verListaDocs(titulo, items, ir){
     '<span class="ldn"><b>' + h(x.num) + '</b><small>' + hm(x) + '</small></span><span class="ldcli">' + h(x.cli) + '<small>' + h(x.ven) + (x.why ? ' · Motivo: ' + h(x.why) : '') + '</small></span><span class="ldfp">' + h(x.fp) + '</span><span class="ldm' + (x.m < 0 ? ' neg' : '') + (x.k === 'X' ? ' tach' : '') + '">' + money(x.m) + '</span></button>';
   const fps = Object.keys(porF);
   const m = modal({ title: titulo, wide: true, cls: 'ldmod',
-    body: '<div class="ldcs">' + ks.map((k) => caja(TIPOLD[k][0], porK[k].n, porK[k].t, TIPOLD[k][2], 'k:' + k)).join('') + caja(soloX ? 'Total anulado' : 'Total', nTot, tot, 'tot', '') + '</div>' +
+    body: (extra || '') + '<div class="ldcs">' + ks.map((k) => caja(TIPOLD[k][0], porK[k].n, porK[k].t, TIPOLD[k][2], 'k:' + k)).join('') + caja(soloX ? 'Total anulado' : 'Total', nTot, tot, 'tot', '') + '</div>' +
       (fps.length > 1 ? '<div class="ldfps"><span>Por forma de pago:</span>' + fps.map((f) => '<button type="button" class="chip" data-flt="f:' + h(f) + '">' + h(f) + ' <b>' + money(porF[f].t) + '</b> <small>(' + porF[f].n + ')</small></button>').join('') + '</div>' : '') +
       (items.length ? '<div class="ldh"><span></span><span>Documento</span><span>Cliente / proveedor</span><span>Forma de pago</span><span>Total</span></div><div class="ldl">' + items.map(fila).join('') + '</div><div class="ldpie" id="ldPie"></div>'
         : '<p class="muted" style="text-align:center;padding:24px">No hay documentos.</p>'),
@@ -2258,6 +2259,17 @@ function verListaDocs(titulo, items, ir){
   m.qa('.ldf').forEach((b) => { b.onclick = () => { const x = items[+b.dataset.i]; if (x.c) { m.close(); verCompra(x.c); } else if (x.d) { m.close(); verDocumento(x.d); } }; });
   if (m.q('#ldIr')) m.q('#ldIr').onclick = () => { m.close(); ir.go(); };
   aplicar();
+}
+/** Lo que compró un cliente: sus documentos del período y un resumen de los productos */
+function comprasCliente(nom, docs, periodo){
+  const pr = new Map();
+  docs.forEach((v) => (v.it || []).forEach((x) => { const k = x.p || x.n; const o = pr.get(k) || { p: x.p, n: x.n, q: 0, t: 0, veces: 0 }; o.q += Number(x.q) || 0; o.t += calcItem(x).neto; o.veces++; pr.set(k, o); }));
+  const l = Array.from(pr.values()).filter((o) => Math.abs(o.q) > 0.0001).sort((a, b) => b.t - a.t);
+  const filas = l.map((o) => '<tr><td>' + h(o.n) + (o.p ? '<div class="small muted">' + h(o.p) + '</div>' : '') + '</td><td class="n">' + numf(r2(o.q)) + '</td><td class="n">' + o.veces + '</td><td class="n">' + money(r2(o.t)) + '</td></tr>').join('');
+  const extra = '<details class="ccprod"' + (l.length <= 15 ? ' open' : '') + '><summary><b>Productos que compró (' + l.length + ')</b> <span class="small muted">· toca para ' + (l.length <= 15 ? 'ocultar' : 'ver') + '</span></summary>' +
+    (l.length ? '<div class="tblwrap" style="max-height:38vh;overflow:auto;margin-top:6px"><table class="tbl"><thead><tr><th>Producto</th><th class="n">Cantidad</th><th class="n">Veces</th><th class="n">Total</th></tr></thead><tbody>' + filas + '</tbody></table></div>'
+      : '<p class="small muted">Estos documentos no tienen detalle de productos.</p>') + '</details>';
+  verListaDocs(nom + ' · ' + periodo, docs.map(itemVta), null, extra);
 }
 /* Clic en las tarjetas de los reportes (k[3] = función que abre su detalle) */
 /* Icono y color suave de cada tarjeta de los reportes */
@@ -5090,7 +5102,7 @@ const REPORTES = [
   ['periodos', 'Comparar períodos', 'Ventas', 1, 'Este período contra el anterior', 0, ['cat']],
   ['vendedores', 'Ventas por vendedor', 'Ventas', 1, 'Documentos, ventas, utilidad y comisión'],
   ['formas', 'Por forma de pago', 'Ventas', 0, 'Efectivo, transferencia, tarjeta, crédito'],
-  ['clientes', 'Ventas por cliente', 'Ventas', 1, 'Quién compra más y cuánto debe'],
+  ['clientes', 'Ventas por cliente', 'Ventas', 1, 'Quién compra más y cuánto debe; busca un cliente y mira lo que compró', 0, ['cliq']],
   ['anulados', 'Documentos anulados', 'Ventas', 1, 'Quién anuló y por qué'],
   ['iva', 'Resumen de IVA', 'Ventas', 1, 'Base, IVA ventas y compras por mes'],
   ['productos', 'Productos más vendidos', 'Productos', 0, 'Ranking por ventas, unidades y utilidad', 0, ['cat', 'marca', 'top', 'ordv']],
@@ -5186,6 +5198,7 @@ function controlesRep(cont, ctls, onChange){
   if (ctls.includes('est')) html += sel('est', [['', 'Todo el stock'], ['con', 'Con stock'], ['sin', 'Sin stock (0)'], ['bajo', 'Bajo el mínimo'], ['neg', 'Stock negativo'], ['sinc', 'Con stock y sin costo']]);
   if (ctls.includes('orden')) html += sel('orden', [['valor', 'Ordenar: mayor valor'], ['stock', 'Ordenar: mayor stock'], ['margen', 'Ordenar: menor margen'], ['nombre', 'Ordenar: nombre A-Z'], ['codigo', 'Ordenar: código']]);
   if (ctls.includes('ordv')) html += sel('ordv', [['ventas', 'Ordenar: más dinero'], ['unid', 'Ordenar: más unidades'], ['util', 'Ordenar: más utilidad'], ['docs', 'Ordenar: más veces vendido']]);
+  if (ctls.includes('cliq')) html += '<input class="in" type="search" data-oq="cliq" style="flex:1 1 100%" placeholder="Buscar cliente: nombre, cédula o RUC (toca el cliente para ver lo que compró)" value="' + h(RO.cliq || '') + '" autocomplete="off">';
   if (ctls.includes('top')) html += sel('top', [['20', 'Top 20'], ['50', 'Top 50'], ['100', 'Top 100'], ['0', 'Todos']], 110);
   html += '</div>';
   if (ctls.includes('prods') || ctls.includes('prod')) {
@@ -5197,6 +5210,7 @@ function controlesRep(cont, ctls, onChange){
   }
   cont.innerHTML = html;
   qsa('[data-o]', cont).forEach((s) => { s.onchange = () => { RO[s.dataset.o] = s.value; guardarRO(); onChange(); }; });
+  qsa('[data-oq]', cont).forEach((s) => { let t = 0; s.oninput = () => { clearTimeout(t); t = setTimeout(() => { RO[s.dataset.oq] = s.value; guardarRO(); onChange(); }, 250); }; });
   const sg = qs('[data-seg="agr"]', cont); if (sg) sg.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; RO.agr = b.dataset.v; guardarRO(); qsa('button', sg).forEach((x) => x.classList.toggle('on', x === b)); onChange(); };
   if ($('rcBus')) {
     const multi = ctls.includes('prods');
@@ -5399,9 +5413,18 @@ const REP = {
     return { cab: ['Categoría', 'Unidades', 'Ventas', '%', 'Utilidad'], num: [1, 2, 3, 4], fmt: { 2: M$, 4: M$ }, filas: l, pie: ['Total', r2(l.reduce((s, x) => s + x[1], 0)), r2(tot), '100%', r2(l.reduce((s, x) => s + x[4], 0))] };
   },
   clientes(F){
-    const vs = ventasDe(F); const m = agrupar(vs, (v) => (v.cli && v.cli.id) || 'CF', (o, v) => { o.n = (o.n || 0) + 1; o.t = (o.t || 0) + v.tot; o.nom = nomCli(v); o.ruc = (v.cli && v.cli.ruc) || CONSUMIDOR.ruc; o.s = (o.s || 0) + saldo(v); });
-    const l = Array.from(m.values()).map((o) => [h(o.nom), o.ruc, o.n, o.t, o.s]).sort((a, b) => b[3] - a[3]);
-    return { cab: ['Cliente', 'Cédula/RUC', 'Documentos', 'Compró', 'Saldo'], num: [2, 3, 4], fmt: { 3: M$, 4: M$ }, filas: l, pie: ['Total', '', vs.length, r2(l.reduce((s, x) => s + x[3], 0)), r2(l.reduce((s, x) => s + x[4], 0))] };
+    // se agrupa por cédula/RUC (el mismo cliente puede venir del POS y de Anfibus)
+    const clave = (v) => (v.cli && (v.cli.ruc || v.cli.id)) || 'CF';
+    const vs = ventasDe(F); const m = agrupar(vs, clave, (o, v) => { o.k = clave(v); o.n = (o.n || 0) + 1; o.t = (o.t || 0) + v.tot; o.nom = o.nom || nomCli(v); o.ruc = (v.cli && v.cli.ruc) || CONSUMIDOR.ruc; o.s = (o.s || 0) + saldo(v); });
+    const w = norm(RO.cliq || '').split(' ').filter(Boolean);
+    const g = Array.from(m.values()).filter((o) => !w.length || w.every((x) => norm(o.nom + ' ' + o.ruc).includes(x))).sort((a, b) => b.t - a.t);
+    const l = g.map((o) => [h(o.nom), o.ruc, o.n, o.t, o.s]);
+    const nDocs = g.reduce((s, o) => s + o.n, 0);
+    return { cab: ['Cliente', 'Cédula/RUC', 'Documentos', 'Compró', 'Saldo'], num: [2, 3, 4], fmt: { 3: M$, 4: M$ }, filas: l, clic: true,
+      raw: g.map((o) => [o.nom, o.ruc, o.n, r2(o.t), r2(o.s)]),
+      html: w.length ? '<p class="small" style="margin:0 0 8px">' + g.length + ' cliente' + (g.length === 1 ? '' : 's') + ' con «' + h(RO.cliq) + '» · toca un cliente para ver lo que compró</p>' : '<p class="small muted" style="margin:0 0 8px">Toca un cliente para ver sus documentos y los productos que compró.</p>',
+      after: (cont) => { const keys = g.map((o) => o.k); cont.querySelectorAll('tr[data-j]').forEach((tr) => { tr.onclick = () => { const k = keys[+tr.dataset.j]; const o = g[+tr.dataset.j]; comprasCliente(o.nom, vs.filter((v) => clave(v) === k), F.txt); }; }); },
+      pie: ['Total', '', nDocs, r2(l.reduce((s, x) => s + x[3], 0)), r2(l.reduce((s, x) => s + x[4], 0))] };
   },
   cxc(F){
     const hoy = hoyISO();
