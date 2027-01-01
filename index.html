@@ -796,7 +796,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2027-01-01d';
+const APP_VER = '2027-01-01e';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -1281,7 +1281,14 @@ document.addEventListener('datos-nube', () => {
 });
 window.addEventListener('online', () => programarSync(300));
 window.addEventListener('offline', () => { syncError = 'Sin internet'; pintarSync(); });
-setInterval(() => { if (document.visibilityState === 'visible' && M.nube && navigator.onLine && !syncEnCurso) sincronizar(); }, 15000);   // cada 15 s: lo de Anfibus llega en menos de medio minuto
+// Busca cambios en la nube: cada 8 s en Inicio, Reportes y Documentos (para ver enseguida las ventas de Anfibus), cada 15 s en lo demás
+let ultAuto = 0;
+setInterval(() => {
+  if (document.visibilityState !== 'visible' || !M.nube || !navigator.onLine || syncEnCurso) return;
+  const cada = ['inicio', 'rep', 'docs'].includes(RUTA) ? 8000 : 15000;
+  if (Date.now() - ultAuto < cada - 500) return;
+  ultAuto = Date.now(); sincronizar();
+}, 2000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') programarSync(400); });
 
 /* =====================================================================
