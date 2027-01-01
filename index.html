@@ -796,7 +796,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2027-01-01b';
+const APP_VER = '2027-01-01c';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -1281,7 +1281,7 @@ document.addEventListener('datos-nube', () => {
 });
 window.addEventListener('online', () => programarSync(300));
 window.addEventListener('offline', () => { syncError = 'Sin internet'; pintarSync(); });
-setInterval(() => { if (document.visibilityState === 'visible' && M.nube && navigator.onLine) sincronizar(); }, 45000);
+setInterval(() => { if (document.visibilityState === 'visible' && M.nube && navigator.onLine && !syncEnCurso) sincronizar(); }, 20000);   // cada 20 s: lo de Anfibus llega en menos de un minuto
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') programarSync(400); });
 
 /* =====================================================================
