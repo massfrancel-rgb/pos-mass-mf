@@ -810,7 +810,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2027-01-01i';
+const APP_VER = '2027-01-01j';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -2183,11 +2183,11 @@ async function esperarAnfibus(v){
   let cerrado = false;
   const m = modal({ title: 'Enviando a Anfibus…', cls: 'narrow', sticky: true, onClose: () => { cerrado = true; }, body: '<div style="text-align:center;padding:14px 4px"><div class="anfspin"></div><p style="margin:14px 0 4px"><b>' + h(docNom(v)) + '</b> por <b>' + money(v.tot) + '</b></p><p class="small muted" id="eaTxt">Anfibus está poniendo el número…</p></div>', foot: '<button class="btn" data-x>Seguir sin esperar</button>' });
   const t0 = Date.now(); let r = v;
-  while (!cerrado && Date.now() - t0 < 60000) {
+  while (!cerrado && Date.now() - t0 < 90000) {
     await new Promise((ok) => setTimeout(ok, 2500));
-    try { await sincronizar(); } catch (e) { }
+    try { if (!syncEnCurso) await sincronizar(); } catch (e) { }
     r = S.vta.get(v.id) || v;
-    if (r.aest) break;
+    if (r.aest || r.sri) break;
     const sgs = Math.round((Date.now() - t0) / 1000); const tx = m.q('#eaTxt'); if (tx) tx.textContent = 'Anfibus está poniendo el número… (' + sgs + ' s)';
   }
   if (!cerrado) m.close();
