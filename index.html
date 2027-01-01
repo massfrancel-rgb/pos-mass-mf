@@ -810,7 +810,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2027-01-01h';
+const APP_VER = '2027-01-01i';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -1305,6 +1305,17 @@ document.addEventListener('datos-nube', () => {
 window.addEventListener('online', () => programarSync(300));
 window.addEventListener('offline', () => { syncError = 'Sin internet'; pintarSync(); });
 // Busca cambios en la nube: cada 8 s en Inicio, Reportes y Documentos (para ver enseguida las ventas de Anfibus), cada 15 s en lo demás
+/* Ventas "Enviando a Anfibus…" por más de 90 s: se vuelve a pedir a la nube lo de esos minutos (por si el número de Anfibus
+   llegó mientras el POS estaba cerrado o se cruzó con otra sincronización). Cada 2 minutos como máximo. */
+let ultReAnf = 0;
+setInterval(() => {
+  if (!M.nube || !navigator.onLine || syncEnCurso || Date.now() - ultReAnf < 120000) return;
+  const l = vivos('vta').filter((v) => enviandoAnf(v) && Date.now() - (Number(v.ts) || 0) > 90000 && Date.now() - (Number(v.ts) || 0) < 3 * 86400000);
+  if (!l.length) return;
+  ultReAnf = Date.now();
+  const desde = Math.min.apply(null, l.map((v) => Number(v.ts) || Date.now())) - 120000;
+  if (desde < M.rev) { M.rev = desde; sincronizar(); }
+}, 20000);
 let ultAuto = 0;
 setInterval(() => {
   if (document.visibilityState !== 'visible' || !M.nube || !navigator.onLine || syncEnCurso) return;
