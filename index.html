@@ -666,6 +666,48 @@ tr.dk-F td{background:#EEF4FF}tr.dk-N td{background:#EEF8F1}tr.dk-C td{backgroun
 .dtabs .btn.c3d.on{opacity:1;outline:3px solid #F5C451;outline-offset:2px;transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(0,0,0,.3),0 1px 0 var(--c3)!important}
 @media (max-width:1100px){.dtabs{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media (max-width:560px){.dtabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.dtabs .btn.c3d{min-height:58px;font-size:12px}.dtabs .c3d > svg{width:23px!important;height:23px!important}}
+/* Tarjetas y botones suaves en 3D (color claro del tono, icono en burbuja) */
+.kpi.ks{--t1:color-mix(in srgb,var(--c1) 13%,#fff);--t2:color-mix(in srgb,var(--c1) 24%,#fff);background:linear-gradient(180deg,var(--t1),var(--t2))!important;border:1px solid color-mix(in srgb,var(--c2) 28%,transparent)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 3px 0 color-mix(in srgb,var(--c2) 38%,transparent),0 6px 12px -6px rgba(0,0,0,.25)!important;color:var(--fg)}
+.kpis .kpi.ks{padding:9px 11px 8px}
+.kpi.ks span{display:flex;align-items:center;gap:7px;color:var(--c3);font-weight:700}
+.kpi.ks span svg{flex:none;width:24px;height:24px;padding:4px;border-radius:7px;background:linear-gradient(180deg,var(--c1),var(--c2));color:#fff;stroke-width:2.4;box-shadow:0 2px 0 var(--c3)}
+.kpis .kpi.ks b{font-size:19px;color:var(--c3)}.kpis .kpi.ks small{font-size:12px;display:block;line-height:1.3}.kpi.ks small{color:color-mix(in srgb,var(--c3) 70%,#666)}
+.kpi.ks.kpic em{color:var(--c2)!important}
+.kpis{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.kpis.hoyk{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hoyk .kpi.ks span svg{width:21px;height:21px;padding:3px}
+.b3s{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid color-mix(in srgb,var(--c2) 30%,transparent)!important;border-radius:11px!important;cursor:pointer;font-weight:700;white-space:nowrap;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c1) 12%,#fff),color-mix(in srgb,var(--c1) 24%,#fff))!important;color:var(--c3)!important;padding:7px 12px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 3px 0 color-mix(in srgb,var(--c2) 40%,transparent)!important;margin-bottom:3px}
+.b3s svg{flex:none;width:23px;height:23px;padding:3px;border-radius:7px;background:linear-gradient(180deg,var(--c1),var(--c2));color:#fff;stroke-width:2.4}
+.b3s:active{transform:translateY(2px);box-shadow:0 1px 0 color-mix(in srgb,var(--c2) 40%,transparent)!important}
+.b3s.on{background:linear-gradient(180deg,var(--c1),var(--c2))!important;color:#fff!important;outline:3px solid #F5C451;outline-offset:1px;text-shadow:0 1px 1px rgba(0,0,0,.3)}
+.b3s.on svg{background:#fff;color:var(--c2)}
+.b3row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stseg.b3row button b{background:rgba(0,0,0,.08)}.stseg.b3row button.on b{background:rgba(255,255,255,.3)}
+@media (max-width:640px){.b3row{grid-template-columns:1fr 1fr}.b3s{font-size:13px;padding:6px 9px!important}.b3s svg{width:20px;height:20px}}
+/* Buscadores: se distinguen del resto (fondo dorado suave, borde e icono de lupa) */
+input.in[type=search],input.in[data-q],input.in[data-busca]{background-color:#FFF8E1;border:2px solid #E3B341;border-radius:12px;font-weight:600;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B07A00' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:11px center;background-size:20px;padding-left:40px}
+input.in[type=search]:focus,input.in[data-q]:focus,input.in[data-busca]:focus{background-color:#fff;border-color:#C98A12;box-shadow:0 0 0 4px rgba(227,179,65,.3)}
+input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-busca]::placeholder{color:#9A7A2E;font-weight:500}
+.searchbar input.in[type=search]{background-image:none}.searchbar .ico{color:#B07A00}
+/* Inicio en el celular: más compacto */
+@media (max-width:640px){.ini{gap:10px}.ini-hola h2{font-size:19px}.ini-hola span{font-size:12.5px}
+  .ini-k{padding:9px 8px 7px}.ini-k b{font-size:19px!important}.ini-k span{font-size:12px}.ini-k em{font-size:10.5px;margin-top:2px}.ini-ks{gap:8px}
+  .ini-a i{width:46px!important;height:46px!important;border-radius:13px}.ini-a i svg{width:24px;height:24px}.ini-a{font-size:11.5px!important;gap:4px}
+  .ini-cot{padding:9px 11px}.ini-cot i{width:36px;height:36px}.ini-cot b{font-size:14.5px}.ini-cot span{font-size:12px}.ini-t{font-size:15px}}
+/* Encabezado de Vender: botones ordenados */
+.vsh{display:none}
+@media (max-width:760px){
+  .pagehead.vhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .pagehead.vhead h2{grid-column:1/-1;margin:0}
+  .pagehead.vhead .vb{width:100%;min-width:0;justify-content:center;margin:0 0 3px;font-size:12.5px!important;padding:4px 6px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pagehead.vhead .vb > svg{width:19px!important;height:19px!important}
+  .pagehead.vhead.impar .vbl{grid-column:1/-1}
+  .pagehead.vhead .estbadge{grid-column:1/-1;width:100%!important}
+  .vhead .vlg{display:none}.vhead .vsh{display:inline!important}
+}
 .provbtn{border:1px dashed var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:left;max-width:180px}
 .provbtn:hover{border-color:#C99A2E;background:rgba(201,154,46,.08)}
 .provbtn.vacio{color:var(--muted)}
@@ -726,7 +768,7 @@ tr.dk-F td{background:#EEF4FF}tr.dk-N td{background:#EEF8F1}tr.dk-C td{backgroun
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31l';
+const APP_VER = '2026-12-31n';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -1045,7 +1087,7 @@ const pendAnfLista = () => vivos('vta').filter(pendAnfibus).sort((x, y) => (y.ts
 function pintarBtnAnfV(){
   const b = $('vAnf'); if (!b) return;
   const n = pendAnfLista().length;
-  b.innerHTML = ic('receipt') + 'Por facturar en Anfibus <b style="background:#fff;color:#9C5410;border-radius:10px;padding:0 7px;margin-left:6px">' + n + '</b>';
+  b.innerHTML = ic('receipt') + '<span class="vlg">Por facturar en Anfibus</span><span class="vsh">Por facturar</span> <b style="background:#fff;color:#9C5410;border-radius:10px;padding:0 7px;margin-left:6px">' + n + '</b>';
 }
 function verPorFacturarAnf(){
   const m = modal({ title: 'Ventas del POS por facturar en Anfibus', wide: true, body: '<div id="paBody"></div>', foot: '<button class="btn" data-x>Cerrar</button>' });
@@ -1752,11 +1794,13 @@ function alerta(titulo, html){
 function pgVender(){
   const v = $('view');
   const titulo = CART.cot ? (CART.editId ? 'Editando cotización' : 'Nueva cotización') : CART.editId ? 'Editando pedido' : (CART.pedId ? 'Pedido → venta' : 'Nueva venta');
-  v.innerHTML = '<div class="pagehead"><h2>' + titulo + '</h2>' +
-    (anfCfg() ? '<button class="btn sm c3d co" id="vAnf"></button>' : '') +
-    '<button class="btn sm c3d cb" id="vPed">' + ic('clip') + 'Pedidos pendientes</button>' +
-    (CART.cot ? '<button class="btn sm" id="vCotX">' + ic('x') + 'Salir de cotización</button>' : '<button class="btn sm c3d cp" id="vCot">' + ic('doc') + 'Cotizar</button>') +
-    '<button class="btn sm c3d cr" id="vVaciar">' + ic('trash') + 'Vaciar</button></div>' +
+  // botones ordenados: en el celular van en 2 columnas (si son impares, el último ocupa toda la fila)
+  const vbs = (anfCfg() ? 4 : 3);
+  v.innerHTML = '<div class="pagehead vhead' + (vbs % 2 ? ' impar' : '') + '"><h2>' + titulo + '</h2>' +
+    (anfCfg() ? '<button class="btn sm c3d co vb" id="vAnf"></button>' : '') +
+    '<button class="btn sm c3d cb vb" id="vPed">' + ic('clip') + 'Pedidos pendientes</button>' +
+    (CART.cot ? '<button class="btn sm vb" id="vCotX">' + ic('x') + 'Salir de cotización</button>' : '<button class="btn sm c3d cp vb" id="vCot">' + ic('doc') + 'Cotizar</button>') +
+    '<button class="btn sm c3d cr vb vbl" id="vVaciar">' + ic('trash') + 'Vaciar</button></div>' +
     (CART.cot ? '<div class="note cotnote">' + ic('doc') + '<span><b>Modo cotización:</b> agrega los productos y pulsa <b>Guardar cotización</b>. No descuenta stock ni cuenta como venta; luego puedes convertirla en factura o nota de venta.</span></div>' : '') +
     '<div class="kpis hoyk" id="vHoy"></div><div id="vBus"></div><div class="cart" id="vCart"></div>';
   pintarHoy();
@@ -1784,9 +1828,9 @@ function pintarHoy(){
   const sum = (l) => l.reduce((t, d) => t + (Number(d.tot) || 0), 0);
   const nF = ven.filter((d) => d.tp === 'F').length, nN = ven.length - nF;
   const com = puede('compras') ? vivos('com').filter((c) => !c.an && (c.f === hoy || (c.ts && fechaISO(new Date(c.ts)) === hoy))) : null;
-  e.innerHTML = '<a href="#" class="kpi k-ven" data-k="ven"><span>' + ic('cash') + '<i class="lg">Ventas de hoy</i><i class="sh">Ventas hoy</i></span><b>' + money(sum(ven)) + '</b><small>' + nF + ' fact. · ' + nN + ' N/V' + (todos ? '' : ' · tuyas') + '</small></a>' +
-    '<a href="#" class="kpi k-nc" data-k="nc"><span>' + ic('rotate') + '<i class="lg">Notas de crédito</i><i class="sh">N. crédito</i></span><b>' + money(Math.abs(sum(nc))) + '</b><small>' + nc.length + ' hoy</small></a>' +
-    (com ? '<a href="#" class="kpi k-com" data-k="com"><span>' + ic('truck') + '<i class="lg">Compras de hoy</i><i class="sh">Compras hoy</i></span><b>' + money(sum(com)) + '</b><small>' + com.length + ' compras</small></a>' : '');
+  e.innerHTML = '<a href="#" class="kpi ks cv k-ven" data-k="ven"><span>' + ic('cash') + '<i class="lg">Ventas de hoy</i><i class="sh">Ventas hoy</i></span><b>' + money(sum(ven)) + '</b><small>' + nF + ' fact. · ' + nN + ' N/V' + (todos ? '' : ' · tuyas') + '</small></a>' +
+    '<a href="#" class="kpi ks ck k-nc" data-k="nc"><span>' + ic('rotate') + '<i class="lg">Notas de crédito</i><i class="sh">N. crédito</i></span><b>' + money(Math.abs(sum(nc))) + '</b><small>' + nc.length + ' hoy</small></a>' +
+    (com ? '<a href="#" class="kpi ks co k-com" data-k="com"><span>' + ic('truck') + '<i class="lg">Compras de hoy</i><i class="sh">Compras hoy</i></span><b>' + money(sum(com)) + '</b><small>' + com.length + ' compras</small></a>' : '');
   e.onclick = (ev) => { const a = ev.target.closest('[data-k]'); if (!a) return; ev.preventDefault();
     const k = a.dataset.k;
     if (k === 'com') { ls.set('f.compras', Object.assign({ d1: hoy, d2: hoy, v: '' }, ls.get('f.compras', {}), { p: 'hoy' })); irA('compras'); return; }
@@ -2182,6 +2226,12 @@ function verListaDocs(titulo, items, ir){
   aplicar();
 }
 /* Clic en las tarjetas de los reportes (k[3] = función que abre su detalle) */
+/* Icono y color suave de cada tarjeta de los reportes */
+const KPI_EST = { 'Efectivo a entregar': ['cash', 'ce'], 'Transferencias': ['link', 'cb'], 'Tarjeta': ['wallet', 'ci3'], 'Ventas a crédito': ['clock', 'ca'], 'Facturado en Anfibus': ['receipt', 'ct'],
+  'Notas de crédito': ['rotate', 'ck'], 'Compras': ['truck', 'co'], 'Total vendido': ['chart', 'cd'], 'Anulados': ['ban', 'cr'], 'Cheques': ['doc', 'cs'], 'Otras formas': ['layers', 'cs'],
+  'Ventas': ['chart', 'cv'], 'Ticket promedio': ['receipt', 'cb'], 'Utilidad bruta': ['trophy', 'ce'], 'IVA cobrado': ['percent', 'ci3'], 'Por cobrar (total)': ['clock', 'ca'], 'Pedidos pendientes': ['clip', 'cp'], 'Inventario a costo': ['box', 'ct'] };
+const KPI_CICLO = ['cb', 'cv', 'co', 'cp', 'ct', 'ck', 'ca', 'ci3'];
+const estiloKpi = (nom, i) => KPI_EST[nom] || ['chart', KPI_CICLO[i % KPI_CICLO.length]];
 let KPIDET = [];
 document.addEventListener('click', (e) => { const k = e.target.closest && e.target.closest('.kpi[data-kd]'); if (k && KPIDET[+k.dataset.kd]) KPIDET[+k.dataset.kd](); });
 
@@ -2760,7 +2810,7 @@ function pgInventario(){
   if (tab === 'conteo' && !puede('inv')) tab = 'prod';
   const v = $('view');
   v.innerHTML = '<div class="pagehead"><h2>Inventario</h2>' + '<button class="btn sm c3d ca" id="iEtq">' + ic('barcode') + 'Etiquetas</button>' + (puede('prod') ? '<button class="btn sm c3d cb" id="iFr">⚡ Fotos rápidas</button>' : '') + (puede('prod') ? '<button class="btn sm c3d cv" id="iNuevo">' + ic('plus') + 'Producto</button>' : '') + (esAdmin() && anfCfg() ? '<button class="btn sm c3d cp" id="iAnf" title="Pone el stock, precios y productos igual que Anfibus en 1 o 2 minutos"></button>' : '') + '</div>' +
-    '<div class="tabs" id="iTabs"><button data-t="prod">Productos y stock</button>' + (puede('inv') ? '<button data-t="conteo">Conteo con escáner</button><button data-t="mov">Ajustes de stock</button>' : '') + '</div><div id="iBody"></div>';
+    '<div class="tabs" id="iTabs"><button class="b3s ct" data-t="prod">' + ic('box') + 'Productos y stock</button>' + (puede('inv') ? '<button class="b3s cb" data-t="conteo">' + ic('scan') + 'Conteo con escáner</button><button class="b3s co" data-t="mov">' + ic('rotate') + 'Ajustes de stock</button>' : '') + '</div><div id="iBody"></div>';
   if ($('iNuevo')) $('iNuevo').onclick = () => editarProducto(null);
   if ($('iFr')) $('iFr').onclick = fotosRapidas;
   if ($('iAnf')) { pintarBtnAnf(); $('iAnf').onclick = () => pedirRevisionAnf($('iAnf')); }
@@ -2785,7 +2835,7 @@ function invProductos(){
     '<div class="row"><select class="in" id="pCat" style="flex:1 1 180px;width:auto"><option value="">Todas las categorías</option>' + cats.map((c) => '<option>' + h(c) + '</option>').join('') + '</select>' +
     '<select class="in" id="pMar" style="flex:1 1 180px;width:auto" title="Filtrar por marca"></select>' +
     '<select class="in" id="pFil" style="flex:1 1 180px;width:auto"><option value="">Todos</option><option value="bajo">Stock bajo el mínimo</option><option value="cero">Stock 0 (sin stock)</option><option value="neg">Stock negativo</option><option value="con">Con stock</option><option value="sinb">Sin código de barras</option><option value="sinc">Sin costo</option></select></div>' +
-    '<div class="seg stseg" id="pSeg"><button data-v="">Todos <b></b></button><button data-v="con">Con stock <b></b></button><button data-v="cero">Stock 0 <b></b></button><button data-v="bajo">Bajo el mínimo <b></b></button></div>' +
+    '<div class="stseg b3row" id="pSeg"><button class="b3s cd" data-v="">' + ic('list') + 'Todos <b></b></button><button class="b3s cv" data-v="con">' + ic('check') + 'Con stock <b></b></button><button class="b3s cr" data-v="cero">' + ic('ban') + 'Stock 0 <b></b></button><button class="b3s ca" data-v="bajo">' + ic('alert') + 'Bajo el mínimo <b></b></button></div>' +
     '<div class="pedbar hide" id="pPedBar"></div><div class="pedbar etqbar" id="pEtqBar"></div><div class="row" style="justify-content:space-between;align-items:center"><div class="small muted" id="pRes"></div>' +
     '<div class="row" style="gap:8px"><button class="btn sm c3d cv" id="pXls" title="Exporta a Excel los productos de esta lista (con los filtros aplicados)">' + ic('sheet') + 'Excel</button>' +
     '<button class="btn sm c3d cr" id="pPdf" title="Reporte en PDF de los productos de esta lista (con los filtros aplicados)">' + ic('pdf') + 'PDF</button></div></div><div class="tblwrap"><table class="tbl"><thead id="pHead"></thead><tbody id="pBody"></tbody></table></div>' +
@@ -5056,7 +5106,7 @@ function pgReportes(){
     ultimo = Object.assign({ nombre: def[1], titulo: def[1] + (sinPeriodo ? '' : ' · ' + F.txt) }, R);
     if (ultimo.raw == null && R._ord && so) ultimo.filasExp = R._ord.map((i) => R.filas[i]);
     $('rOut').innerHTML = '<h3 style="margin:2px 0 10px">' + h(ultimo.titulo) + (F.vend && !sinPeriodo ? ' · ' + h(nomVend(F.vend)) : '') + (RO.cat && (def[6] || []).includes('cat') ? ' · ' + h(RO.cat) : '') + '</h3>' +
-      (R.kpis ? '<div class="kpis" style="margin-bottom:12px">' + R.kpis.map((k, i) => '<div class="kpi ' + (i === 0 ? 'gold' : '') + (k[3] ? ' kpic" data-kd="' + i + '" role="button" title="Ver el detalle"' : '"') + '><span>' + h(k[0]) + '</span><b>' + k[1] + '</b>' + (k[2] ? '<small>' + h(k[2]) + '</small>' : '') + (k[3] ? '<em>Ver detalle ›</em>' : '') + '</div>').join('') + '</div>' : '') +
+      (R.kpis ? '<div class="kpis" style="margin-bottom:12px">' + R.kpis.map((k, i) => { const es = estiloKpi(k[0], i); return '<div class="kpi ks ' + es[1] + (k[3] ? ' kpic" data-kd="' + i + '" role="button" title="Ver el detalle"' : '"') + '><span>' + ic(es[0]) + h(k[0]) + '</span><b>' + k[1] + '</b>' + (k[2] ? '<small>' + h(k[2]) + '</small>' : '') + (k[3] ? '<em>Ver detalle ›</em>' : '') + '</div>'; }).join('') + '</div>' : '') +
       (R.html || '') + (R.cab && R._ord ? barraOrden(R, so) : '') + (R.cab ? tablaRep(R) : '');
     if (R.after) R.after($('rOut'));
   };
