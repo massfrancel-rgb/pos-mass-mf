@@ -732,6 +732,10 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
   #iTabs .b3s{flex-direction:column;gap:3px;font-size:11.5px;padding:5px 4px!important;white-space:normal;text-align:center;line-height:1.15}
   #iTabs .b3s svg{width:19px;height:19px}
 }
+.aenvbox{display:flex;gap:10px;align-items:flex-start;margin:8px 0 2px;padding:9px 12px;border-radius:12px;background:#eef6ff;border:1px solid #9cc3ee;cursor:pointer;font-size:14px;line-height:1.35}
+.aenvbox input{width:20px;height:20px;margin:1px 0 0;accent-color:#1f6fd1;flex:none}
+.anfspin{width:46px;height:46px;margin:0 auto;border-radius:50%;border:5px solid #e6d8b8;border-top-color:#C98A12;animation:anfgira .9s linear infinite}
+@keyframes anfgira{to{transform:rotate(360deg)}}
 .cajamass{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;margin:0 0 12px;border-radius:14px;background:linear-gradient(135deg,#1f1a12,#3a2c12);color:#f3e6c4;border:1px solid #C98A12;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .cajamass img{width:40px;height:40px;border-radius:8px;flex:none}.cajamass b{color:#F5C451}.cajamass .grow > b{display:block;font-size:16px}.cajamass span{font-size:13px}
 .cajamass .btn.cw{--c1:#F5C451;--c2:#C98A12;--c3:#8a5a00;color:#2b1d00!important}
@@ -806,7 +810,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2027-01-01f';
+const APP_VER = '2027-01-01g';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -1103,7 +1107,11 @@ function separadoCat(id){ let t = 0; S.vta.forEach((v) => { if (!v._d && !v.an &
 /* ---- Sincronización automática con Anfibus ---- */
 const anfCfg = () => { const a = S.cfg.get('anf'); return a && !a._d ? a : null; };
 /** Venta del POS que todavía no está facturada en Anfibus (sin N° de factura SRI), desde que se activó la sincronización */
-function pendAnfibus(v){ const a = anfCfg(); return !!a && !v._d && !v.an && v.tp !== 'P' && !v.anf && !String(v.sri || '').trim() && (v.it || []).length > 0 && (Number(v.ts) || 0) >= (Number(a.desde) || 0); }
+/* ---- Envío automático de ventas del POS a Anfibus (servidor pos_a_anfibus.ps1): registro cfg 'anfctas' con las cuentas bancarias ---- */
+const anfCtas = () => { const a = S.cfg.get('anfctas'); return a && !a._d && Array.isArray(a.l) ? a : null; };
+const anfEnvioOk = () => { const a = anfCtas(); return !!a && Date.now() - (Number(a.ult) || 0) < 20 * 60000; };
+const enviandoAnf = (v) => !!(v && v.aenv && !v.aest && !v.sri && !v.an);
+function pendAnfibus(v){ const a = anfCfg(); return !!a && !v._d && !v.an && v.tp !== 'P' && !v.anf && !(v.aenv && v.aest !== 'err') && !String(v.sri || '').trim() && (v.it || []).length > 0 && (Number(v.ts) || 0) >= (Number(a.desde) || 0); }
 function pendAnfDe(id){ let t = 0; if (!anfCfg()) return 0; S.vta.forEach((v) => { if (pendAnfibus(v)) (v.it || []).forEach((x) => { if (x.p === id) t += Number(x.q) || 0; }); }); return t; }
 /** Pide al servidor de Anfibus que vuelva a enviar todo el inventario (lo hace en su siguiente vuelta, cada minuto) */
 const anfPedidaPend = () => { const a = anfCfg(), pd = Number(ls.get('anfPide', 0)) || 0; return !!a && pd > 0 && (Number(a.ultFull) || 0) < pd && Date.now() - pd < 30 * 60000; };
@@ -1975,7 +1983,7 @@ function siguienteNumero(tp, pto){
   const C = cfg(); pto = pad(pto || '001', 3);
   const pref = tp === 'F' ? pad(C.estab || '001', 3) + '-' + pto + '-' : ({ N: 'NV-', C: 'NC-', P: 'PD-' }[tp] || 'PD-') + pto + '-';
   let max = 0;
-  S.vta.forEach((v) => { if (!v.anf && v.tp === tp && v.num && v.num.startsWith(pref)) { const n = parseInt(v.num.slice(pref.length), 10); if (n > max) max = n; } });
+  S.vta.forEach((v) => { if (!v.anf && !v.aenv && v.tp === tp && v.num && v.num.startsWith(pref)) { const n = parseInt(v.num.slice(pref.length), 10); if (n > max) max = n; } });
   return pref + pad(max + 1, tp === 'F' ? 9 : 6);
 }
 
@@ -2063,6 +2071,7 @@ function abrirCobro(){
   const m = modal({ title: CART.cot ? 'Guardar cotización' : 'Cobrar', cls: 'narrow', body:
     '<div class="cobro"><div class="cl" id="cTpL">Documento</div><div class="seg" id="cTp">' +
       ['F', 'N', 'P'].map((k) => '<button data-v="' + k + '">' + DOC[k] + '</button>').join('') + '</div>' +
+    (anfCtas() && !CART.cot ? '<label class="aenvbox" id="cAenvL"><input type="checkbox" id="cAenv"' + (ls.get('aenv', true) ? ' checked' : '') + '><span><b>Enviar a Anfibus</b> — Anfibus pone el número' + ' (factura autorizada por el SRI o nota de venta)' + (anfEnvioOk() ? '' : ' <b style="color:#c0392b">· el servidor no responde hace rato</b>') + '</span></label>' : '') +
     '<div id="cCli"></div>' +
     '<div class="cl" id="cFpL">Forma de pago</div><div class="seg" id="cFp">' +
       Object.keys(FPAGO).map((k) => '<button data-v="' + k + '">' + FPAGO[k] + '</button>').join('') + '</div>' +
@@ -2094,13 +2103,20 @@ function abrirCobro(){
     m.q('#cDesc').oninput = aplicarDesc; m.q('#cDescX').onclick = () => { m.q('#cDesc').value = ''; aplicarDesc(); };
   }
   let tp = CART.tp || 'F', fp = CART.fp || 'ef';
+  const aenvOn = () => !!(m.q('#cAenv') && m.q('#cAenv').checked && tp !== 'P');
   const setTp = (v) => { tp = v; qsa('#cTp button', m.el).forEach((b) => b.classList.toggle('on', b.dataset.v === v));
-    m.q('#cSriL').style.visibility = v === 'F' ? '' : 'hidden'; m.q('#cOk').innerHTML = ic('check') + (v === 'P' ? 'Guardar pedido' : 'Guardar ' + (v === 'F' ? 'factura' : 'nota de venta')); };
+    m.q('#cSriL').style.visibility = v === 'F' && !aenvOn() ? '' : 'hidden'; if (m.q('#cAenvL')) m.q('#cAenvL').style.display = v === 'P' ? 'none' : ''; m.q('#cOk').innerHTML = ic('check') + (v === 'P' ? 'Guardar pedido' : 'Guardar ' + (v === 'F' ? 'factura' : 'nota de venta')); };
   const extra = () => {
     const e = m.q('#cFpExtra');
     if (fp === 'ef') { e.innerHTML = '<div class="crow"><span class="cl0">Recibido</span><input class="in" id="cRec" inputmode="decimal" style="width:120px" placeholder="' + totales(CART.it).total.toFixed(2) + '"><span class="cambio" style="margin-left:auto"><span>Cambio</span><b id="cCambio">$0.00</b></span></div>';
       m.q('#cRec').oninput = (ev) => { const r = parseFloat(ev.target.value.replace(',', '.')) || 0; m.q('#cCambio').textContent = money(Math.max(0, r - totales(CART.it).total)); }; }
     else if (fp === 'cr') e.innerHTML = '<div class="crow"><span class="cl0">Plazo</span><select class="in" id="cPl" style="width:120px">' + [8, 15, 30, 45, 60, 90].map((d) => '<option value="' + d + '"' + (d === 30 ? ' selected' : '') + '>' + d + ' días</option>').join('') + '</select><span class="small muted">Abonos en Reportes → Cuentas por cobrar</span></div>';
+    else if (fp === 'tr' && aenvOn()) {
+      const cs = (anfCtas() || {}).l || []; const ult = ls.get('acta', '');
+      e.innerHTML = '<div class="crow"><span class="cl0">Cuenta</span><select class="in" id="cActa" style="flex:1;min-width:0">' + (cs.length > 1 ? '<option value="">— Elige la cuenta que recibió —</option>' : '') +
+        cs.map((c) => '<option value="' + c.c + '"' + (String(c.c) === String(ult) ? ' selected' : '') + '>' + h(c.b + ' · ' + c.n + (c.t ? ' · ' + c.t : '')) + '</option>').join('') + '</select></div>' +
+        '<div class="crow"><span class="cl0">N° transferencia</span><input class="in" id="cRef" inputmode="numeric" style="width:200px" placeholder="obligatorio (solo números)"></div>';
+    }
     else e.innerHTML = '<div class="crow"><span class="cl0">' + (fp === 'tr' ? 'N° transferencia' : 'N° voucher') + '</span><input class="in" id="cRef" style="width:200px" placeholder="opcional"></div>';
   };
   const setFp = (v) => { fp = v; qsa('#cFp button', m.el).forEach((b) => b.classList.toggle('on', b.dataset.v === v)); extra(); };
@@ -2108,11 +2124,22 @@ function abrirCobro(){
   m.q('#cFp').onclick = (e) => { const b = e.target.closest('button'); if (b) setFp(b.dataset.v); };
   if (CART.cot) { tp = 'P'; qsa('#cTp, #cFp, #cFpExtra, #cFpL, #cTpL', m.el).forEach((x) => { const box = x.closest('.crow') || x; box.style.display = 'none'; }); }
   setTp(tp); setFp(fp); aplicarDesc(); pintaTot();
+  if (m.q('#cAenv')) m.q('#cAenv').onchange = () => { ls.set('aenv', m.q('#cAenv').checked); setTp(tp); extra(); };
   if (CART.cot) m.q('#cOk').innerHTML = ic('check') + 'Guardar cotización';
   let cli = CART.cli;
   selectorCliente(m.q('#cCli'), cli, (c) => { cli = c; CART.cli = c; guardarCart(); });
   const guardar = async (imprimir) => {
     if (fp === 'cr' && tp !== 'P' && !cli) return toast('Para vender a crédito escribe los datos del cliente.', true);
+    const aenv = aenvOn(); let acta = '';
+    if (aenv) {
+      if (fp !== 'ef' && fp !== 'tr') return alerta('Enviar a Anfibus', 'Por ahora Anfibus recibe desde el POS solo ventas en <b>Efectivo</b> o <b>Transferencia</b>.<br><br>Con tarjeta o crédito: quita el visto de <b>Enviar a Anfibus</b> y factúrala en Anfibus.');
+      if (fp === 'tr') {
+        acta = m.q('#cActa') ? m.q('#cActa').value : ''; if (!acta) return toast('Elige la cuenta bancaria que recibió la transferencia.', true);
+        const rf = (m.q('#cRef') ? m.q('#cRef').value : '').replace(/\D/g, ''); if (!rf) return toast('Escribe el N° de la transferencia (solo números).', true);
+        m.q('#cRef').value = rf; ls.set('acta', acta);
+      }
+      if (tp === 'F' && !cli && totales(CART.it).total > 50) return alerta('Factura a Consumidor Final', 'El SRI no permite facturas a <b>Consumidor Final</b> de más de $50. Escribe los datos del cliente.');
+    }
     try { cli = await guardarClienteVenta(cli); } catch (e) { return toast(e.message, true); }
     if (tp !== 'P' && !cfg().sinStock) {
       const ids = Array.from(new Set(CART.it.map((x) => x.p)));
@@ -2121,15 +2148,37 @@ function abrirCobro(){
     }
     m.q('#cOk').disabled = true; m.q('#cOkP').disabled = true;
     try {
-      const v = await guardarVenta({ tp, fp, cli, sri: tp === 'F' ? m.q('#cSri').value.trim() : '', nota: m.q('#cNota').value.trim(),
+      const v = await guardarVenta({ tp, fp, cli, aenv, acta, sri: tp === 'F' && !aenv ? m.q('#cSri').value.trim() : '', nota: m.q('#cNota').value.trim(),
         rec: m.q('#cRec') ? parseFloat(m.q('#cRec').value.replace(',', '.')) || 0 : 0, pl: m.q('#cPl') ? +m.q('#cPl').value : 0, ref: m.q('#cRef') ? m.q('#cRef').value.trim() : '' });
-      m.close(); CART = cartNuevo(); guardarCart(); render(); verDocumento(v, true);
-      if (imprimir) opcionesImpresion(v);
-      else if (tp !== 'P') envioAutoWA(v);
+      m.close(); CART = cartNuevo(); guardarCart(); render();
+      const vf = v.aenv ? await esperarAnfibus(v) : v;
+      verDocumento(vf, true);
+      if (vf.aenv && vf.aest !== 'ok') return;   // sin número de Anfibus todavía: no se imprime ni se envía
+      if (imprimir) opcionesImpresion(vf);
+      else if (tp !== 'P') envioAutoWA(vf);
     } catch (e) { m.q('#cOk').disabled = false; m.q('#cOkP').disabled = false; toast(e.message, true); }
   };
   m.q('#cOk').onclick = () => guardar(false);
   m.q('#cOkP').onclick = () => guardar(true);
+}
+
+/** Después de guardar con "Enviar a Anfibus": sincroniza seguido hasta que el servidor devuelva el número de Anfibus (máx. 60 s) */
+async function esperarAnfibus(v){
+  let cerrado = false;
+  const m = modal({ title: 'Enviando a Anfibus…', cls: 'narrow', sticky: true, onClose: () => { cerrado = true; }, body: '<div style="text-align:center;padding:14px 4px"><div class="anfspin"></div><p style="margin:14px 0 4px"><b>' + h(docNom(v)) + '</b> por <b>' + money(v.tot) + '</b></p><p class="small muted" id="eaTxt">Anfibus está poniendo el número…</p></div>', foot: '<button class="btn" data-x>Seguir sin esperar</button>' });
+  const t0 = Date.now(); let r = v;
+  while (!cerrado && Date.now() - t0 < 60000) {
+    await new Promise((ok) => setTimeout(ok, 2500));
+    try { await sincronizar(); } catch (e) { }
+    r = S.vta.get(v.id) || v;
+    if (r.aest) break;
+    const sgs = Math.round((Date.now() - t0) / 1000); const tx = m.q('#eaTxt'); if (tx) tx.textContent = 'Anfibus está poniendo el número… (' + sgs + ' s)';
+  }
+  if (!cerrado) m.close();
+  if (r.aest === 'ok') toast('✓ Grabada en Anfibus: ' + docNom(r) + ' ' + r.num);
+  else if (r.aest === 'err') alerta('Anfibus no la grabó', h(r.aerr || 'Error') + '<br><br>La venta quedó guardada en el POS. Corrige y pulsa <b>Reintentar en Anfibus</b> en el documento, o factúrala en Anfibus.');
+  else toast('Anfibus todavía no responde. El número llegará solo; mira el documento en unos segundos.', true);
+  return r;
 }
 
 async function guardarVenta(o){
@@ -2141,6 +2190,7 @@ async function guardarVenta(o){
     fp: o.fp, ref: o.ref || '', rec: o.rec || 0, pl: o.fp === 'cr' ? o.pl : 0, venc: o.fp === 'cr' ? sumarDias(v.f, o.pl || 30) : '', sri: o.sri || '', nota: o.nota || '',
     sub12: t.sub12, sub0: t.sub0, iva: t.iva, desc: t.desc, tot: t.total, costo: t.costo, tasas: t.tasas });
   if (CART.pedId && o.tp !== 'P') v.ped = CART.pedId;
+  if (o.aenv && o.tp !== 'P') { v.aenv = 1; v.vnom = (USR && USR.nombre) || ''; if (o.fp === 'tr') v.acta = Number(o.acta); delete v.aest; delete v.aerr; }
   await put('vta', v);
   if (CART.pedId && o.tp !== 'P') { const ped = S.vta.get(CART.pedId); if (ped) { ped.cv = v.id; ped.cvNum = v.num; await put('vta', ped); } }
   return v;
@@ -2415,7 +2465,8 @@ function verDocumento(v0, recien){
   const vref = v0.vref && S.vta.get(v0.vref);
   const filas = (v.it || []).map((x) => { const k = calcItem(x); return '<tr><td><button class="btn sm" data-cpy="' + h(x.p) + '" title="Copiar código" style="font-family:ui-monospace,Consolas,monospace;font-size:15px;font-weight:800;padding:2px 10px;min-width:64px">' + h(x.p) + '</button></td><td class="n"><b>' + numf(x.q) + '</b></td><td>' + h(x.n) + ((x.d || !x.iva) ? '<div class="small muted">' + [x.d ? 'desc. ' + x.d + '%' : '', x.iva ? '' : 'IVA 0%'].filter(Boolean).join(' · ') + '</div>' : '') + '</td><td class="n">' + money(x.pu) + '</td><td class="n">' + money(k.neto) + '</td></tr>'; }).join('');
   const ab = (v.ab || []).map((a) => '<div class="row small"><span>' + fechaTxt(a.f) + ' · ' + h(a.fp === 'nc' ? 'Nota de crédito ' + (a.ref || '') : (FPAGO[a.fp] || '')) + ' · ' + h(nomVend(a.v)) + '</span><span class="spacer"></span><b>' + money(a.m) + '</b></div>').join('');
-  const puedeAnular = !v.an && !v.asrv && (puede('anular') || (v.v === USR.id && v.f === hoyISO()));
+  const enAnf = !!(v0.aenv && v0.aest !== 'err');
+  const puedeAnular = !v.an && !v.asrv && !enAnf && (puede('anular') || (v.v === USR.id && v.f === hoyISO()));
   const m = modal({ title: docNom(v) + ' ' + v.num, wide: true, body:
     (recien ? '<div class="note ok" style="margin-bottom:12px"><b>✓ ' + docNom(v) + ' guardada.</b> ' + (v.fp === 'ef' && v.rec > v.tot ? 'Cambio: <b>' + money(v.rec - v.tot) + '</b>' : '') + '</div>' : '') +
     (v.an ? '<div class="note warn" style="margin-bottom:12px">Anulado el ' + fechaTxt(v.an.f) + ' por ' + h(nomVend(v.an.v)) + (v.an.m ? ': ' + h(v.an.m) : '') + '</div>' : '') +
@@ -2423,10 +2474,13 @@ function verDocumento(v0, recien){
     '<div><div class="small muted">Fecha · Vendedor</div><b>' + fechaTxt(v.f) + ' ' + (v.anf && !v.asrv ? '' : horaTxt(v.ts)) + '</b><div class="small">' + h(vendDe(v)) + ' · ' + h(nomFp(v)) + (v.ref ? ' · ' + h(v.ref) : '') + (v.venc ? ' · vence ' + fechaTxt(v.venc) : '') + '</div></div></div>' +
     (v.asrv ? '<div class="note" style="margin-bottom:10px">Documento de <b>Anfibus</b>, pasado solo por el servidor' + (v.an ? ' · <b>anulado en Anfibus</b>' : '') + '. Para cambiarlo, hazlo en Anfibus.</div>' : '') +
     (v.anf && !v.asrv ? '<div class="note" style="margin-bottom:10px">Venta importada de <b>Anfibius</b> (' + h(v.tda || '') + '): solo totales, sin detalle de productos.' + (v.riva || v.rfte ? ' Retención IVA ' + money(v.riva || 0) + ' · Retención fuente ' + money(v.rfte || 0) : '') + '</div>' : '') +
-    (v.sri ? '<p class="small" style="margin:0 0 8px">Factura SRI: <b>' + h(v.sri) + '</b></p>' : '') +
+    (v.sri && !v0.aenv ? '<p class="small" style="margin:0 0 8px">Factura SRI: <b>' + h(v.sri) + '</b></p>' : '') +
     (v.aut ? '<div class="autsri"><div><span>N° de autorización / clave de acceso SRI</span><b>' + h(v.aut) + '</b></div>' + (v.faut ? '<div><span>Fecha y hora de autorización</span><b>' + h(v.faut) + '</b></div>' : '') +
       '<button class="btn sm" type="button" onclick="navigator.clipboard.writeText(\'' + h(v.aut) + '\').then(()=>toast(\'Clave de acceso copiada\'))">' + ic('copy') + 'Copiar</button></div>' : '') +
     (pendAnfibus(v0) ? '<div class="note warn" style="margin-bottom:10px"><b>Pendiente de facturar en Anfibus.</b> Cuando el cajero la facture en Anfibus con los mismos productos y cantidades, se marcará sola en 1 o 2 minutos. Mientras tanto, sus productos siguen descontados del stock.</div>' : '') +
+    (v0.aenv && v0.aest === 'ok' ? '<div class="note ok" style="margin-bottom:10px">✓ <b>Grabada en Anfibus</b> con el N° <b>' + h(v0.num) + '</b>' + (v0.numPos ? ' (en el POS era ' + h(v0.numPos) + ')' : '') + (v0.tp === 'F' ? '. El robot de Anfibus la autoriza en el SRI.' : '.') + ' Para anularla, anúlala en Anfibus.</div>' : '') +
+    (enviandoAnf(v0) ? '<div class="note warn" style="margin-bottom:10px"><b>Enviando a Anfibus…</b> El número de Anfibus llega en unos segundos.</div>' : '') +
+    (v0.aenv && v0.aest === 'err' ? '<div class="note warn" style="margin-bottom:10px"><b>Anfibus no la grabó:</b> ' + h(v0.aerr || '') + '</div>' : '') +
     (v0.anfAuto && v0.sri ? '<div class="note ok" style="margin-bottom:10px">✓ <b>Facturada en Anfibus:</b> ' + h(v0.sri) + ' (marcada automáticamente).</div>' : '') +
     (v.tp === 'C' ? '<div class="note warn" style="margin-bottom:10px">Modifica: <b>' + h(DOC[(vref || {}).tp] || 'Documento') + ' ' + h(v.vrefNum || '') + '</b>' + (vref ? ' del ' + fechaTxt(vref.f) : '') + ' · Motivo: <b>' + h(sinMoji(v.mot)) + '</b></div>' : '') +
     (ncs.length ? '<div class="note" style="margin-bottom:10px">Notas de crédito emitidas: ' + ncs.map((n) => '<b>' + h(n.num) + '</b> (' + money(Math.abs(n.tot)) + ')').join(', ') + '</div>' : '') +
@@ -2435,13 +2489,14 @@ function verDocumento(v0, recien){
       (v.fp === 'cr' && v.tp !== 'P' ? '<div class="card" style="padding:10px"><b>Abonos</b>' + (ab || '<div class="small muted">Sin abonos</div>') + '<div class="row" style="margin-top:6px"><span>Saldo</span><span class="spacer"></span><b>' + money(s) + '</b></div></div>' : '') + '</div>' +
     '<div class="card">' + desgloseHTML(t) + '</div></div>',
     foot: '<button class="btn c3d cb" id="dvPdf">' + ic('ticket') + 'Imprimir / Guardar</button><button class="btn c3d cv" id="dvWa">' + ic('wa') + 'WhatsApp</button><button class="btn" id="dvMail">' + ic('mail') + 'Correo</button>' +
-      ((v.tp === 'F' || v.tp === 'N') && !v.an && !v.anf && puede('anular') ? '<button class="btn c3d cr" id="dvNc">' + ic('rotate') + 'Nota de crédito</button>' : '') +
+      (v0.aenv && v0.aest === 'err' && !v.an ? '<button class="btn c3d cv" id="dvRe">' + ic('rotate') + 'Reintentar en Anfibus</button>' : '') +
+      ((v.tp === 'F' || v.tp === 'N') && !v.an && !v.anf && !enAnf && puede('anular') ? '<button class="btn c3d cr" id="dvNc">' + ic('rotate') + 'Nota de crédito</button>' : '') +
       (v.tp === 'P' && !v.cv && !v.an ? '<button class="btn" id="dvEd">' + ic('edit') + 'Editar</button><button class="btn pri" id="dvCv">' + ic('check') + 'Facturar</button>' : '') +
       (pendAnfibus(v0) ? '<button class="btn c3d cv" id="dvFa">' + ic('check') + 'Facturada en Anfibus</button>' : '') +
       (s > 0 ? '<button class="btn pri" id="dvAb">' + ic('cash') + 'Abono</button>' : '') +
       (v.tp !== 'C' && !v.anf ? '<button class="btn" id="dvDup">' + ic('copy') + 'Duplicar</button>' : '') +
       (puedeAnular ? '<button class="btn danger" id="dvAn">' + ic('x') + 'Anular</button>' : '') +
-      (esAdmin() && !v.asrv ? '<button class="btn danger" id="dvDel">' + ic('trash') + 'Eliminar</button>' : '') +
+      (esAdmin() && !v.asrv && !enAnf ? '<button class="btn danger" id="dvDel">' + ic('trash') + 'Eliminar</button>' : '') +
       (recien ? '<button class="btn dark" data-x>' + ic('plus') + 'Nueva venta</button>' : '') });
   m.q('#dvPdf').onclick = () => opcionesImpresion(v0);
   m.q('#dvWa').onclick = () => compartirWA(v0, ls.get('fmtImp', 'a4'));
@@ -2454,6 +2509,7 @@ function verDocumento(v0, recien){
   if (m.q('#dvAb')) m.q('#dvAb').onclick = () => { m.close(); registrarAbono(v0); };
   m.qa('[data-cpy]').forEach((b) => { b.onclick = async () => { const c = b.dataset.cpy; try { await navigator.clipboard.writeText(c); toast('Código ' + c + ' copiado. Pégalo en Anfibus con Ctrl + V.'); } catch (e) { toast('Código: ' + c); } }; });
   if (m.q('#dvFa')) m.q('#dvFa').onclick = async () => { if (await marcarFacturadaAnf(v0)) { m.close(); verDocumento(v0); } };
+  if (m.q('#dvRe')) m.q('#dvRe').onclick = async () => { delete v0.aest; delete v0.aerr; await put('vta', v0); m.close(); const r = await esperarAnfibus(v0); verDocumento(r); };
   if (m.q('#dvAn')) m.q('#dvAn').onclick = async () => {
     const mot = await pedirTexto('Anular ' + docNom(v) + ' ' + v.num, 'Motivo de la anulación', '');
     if (mot == null) return;
