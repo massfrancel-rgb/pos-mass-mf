@@ -775,7 +775,7 @@ input.in[type=search]::placeholder,input.in[data-q]::placeholder,input.in[data-b
    POS MASS MF — Punto de venta de MASS FERRETERÍA
    Núcleo: utilidades, base local (IndexedDB), nube (Google), sesión
    ===================================================================== */
-const APP_VER = '2026-12-31q';
+const APP_VER = '2026-12-31r';
 const LIB = {
   xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   jspdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -975,6 +975,9 @@ function pagosDe(v){
   return { [v.fp]: v.tot };
 }
 const cobradoDe = (v) => r2(v.tot - (pagosDe(v).cr || 0));
+/** Arregla letras con tilde que llegaron mal escritas (ej.: 'DevoluciÃ³n' -> 'Devolución') */
+const MOJI = { 'Ã¡': 'á', 'Ã©': 'é', 'Ã­': 'í', 'Ã³': 'ó', 'Ãº': 'ú', 'Ã±': 'ñ', 'Ã\u0081': 'Á', 'Ã‰': 'É', 'Ã\u008d': 'Í', 'Ã“': 'Ó', 'Ãš': 'Ú', 'Ã‘': 'Ñ', 'Ã¼': 'ü' };
+const sinMoji = (t) => String(t || '').replace(/Ã[\u0080-\u00bf¡©­³º±‰“š‘¼]/g, (m) => MOJI[m] || m);
 const FPCOM = (c) => (c.anf ? 'Anfibus' : c.fp === 'cr' ? 'Crédito' : 'Contado');
 const FPNC = { ef: 'Devolución en efectivo', tr: 'Devolución por transferencia', ab: 'Abono a la deuda del cliente', sf: 'Saldo a favor (cambio de producto)' };
 const nomFp = (v) => (v.tp === 'C' ? FPNC[v.fp] : FPAGO[v.fp]) || (v.fp === 'nc' ? 'Nota de crédito' : v.fp === 'anf' ? (v.asrv ? (v.pg && v.tp !== 'C' ? Object.keys(pagosDe(v)).map((k) => FPREP[k] || k).join(' + ') : 'Anfibus') : 'Anfibius (sin detalle)') : '');
@@ -2363,7 +2366,7 @@ function verDocumento(v0, recien){
       '<button class="btn sm" type="button" onclick="navigator.clipboard.writeText(\'' + h(v.aut) + '\').then(()=>toast(\'Clave de acceso copiada\'))">' + ic('copy') + 'Copiar</button></div>' : '') +
     (pendAnfibus(v0) ? '<div class="note warn" style="margin-bottom:10px"><b>Pendiente de facturar en Anfibus.</b> Cuando el cajero la facture en Anfibus con los mismos productos y cantidades, se marcará sola en 1 o 2 minutos. Mientras tanto, sus productos siguen descontados del stock.</div>' : '') +
     (v0.anfAuto && v0.sri ? '<div class="note ok" style="margin-bottom:10px">✓ <b>Facturada en Anfibus:</b> ' + h(v0.sri) + ' (marcada automáticamente).</div>' : '') +
-    (v.tp === 'C' ? '<div class="note warn" style="margin-bottom:10px">Modifica: <b>' + h(DOC[(vref || {}).tp] || 'Documento') + ' ' + h(v.vrefNum || '') + '</b>' + (vref ? ' del ' + fechaTxt(vref.f) : '') + ' · Motivo: <b>' + h(v.mot || '') + '</b></div>' : '') +
+    (v.tp === 'C' ? '<div class="note warn" style="margin-bottom:10px">Modifica: <b>' + h(DOC[(vref || {}).tp] || 'Documento') + ' ' + h(v.vrefNum || '') + '</b>' + (vref ? ' del ' + fechaTxt(vref.f) : '') + ' · Motivo: <b>' + h(sinMoji(v.mot)) + '</b></div>' : '') +
     (ncs.length ? '<div class="note" style="margin-bottom:10px">Notas de crédito emitidas: ' + ncs.map((n) => '<b>' + h(n.num) + '</b> (' + money(Math.abs(n.tot)) + ')').join(', ') + '</div>' : '') +
     '<div class="tblwrap"><table class="tbl"><thead><tr><th>Código</th><th class="n">Cant.</th><th>Descripción</th><th class="n">P. unit.</th><th class="n">Total</th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
     '<div class="grid2" style="margin-top:12px"><div>' + (v.nota ? '<p class="small"><b>Nota:</b> ' + h(v.nota) + '</p>' : '') +
@@ -2461,7 +2464,7 @@ async function pdfA4(v){
   const cli = v.cli || CONSUMIDOR;
   const filas = [['Cliente', cli.nombre], ['Cédula / RUC', cli.ruc], ['Teléfono', cli.tel], ['Correo', cli.correo], ['Dirección', cli.dir],
     v.tp === 'C' ? ['Modifica', ({ F: 'Fact. ', N: 'NV ' }[(vref || {}).tp] || '') + (v.vrefNum || '') + (vref ? ' (' + fechaTxt(vref.f) + ')' : '')] : null,
-    v.tp === 'C' ? ['Motivo', v.mot] : null,
+    v.tp === 'C' ? ['Motivo', sinMoji(v.mot)] : null,
     ['Vendedor', vendDe(v)], [v.tp === 'C' ? 'Devolución' : 'Forma de pago', (nomFp(v) || '') + (v.fp === 'cr' ? ' · ' + v.pl + ' días, vence ' + fechaTxt(v.venc) : '') + (v.ref ? ' · ' + v.ref : '')],
     v.sri ? ['Factura SRI', v.sri] : null].filter((f) => f && f[1]);
   doc.setFillColor(243, 233, 207); const alto = 5 + Math.ceil(filas.length / 2) * 5.5;
@@ -2533,7 +2536,7 @@ async function pdfTicket(v, ancho){
   c(C.dir, 7.5); y += 1.5;
   c((v.cot ? 'COTIZACIÓN' : { F: 'FACTURA', N: 'NOTA DE VENTA', P: 'PEDIDO', C: 'NOTA DE CRÉDITO' }[v.tp]) + ' ' + v.num, 9.5, true);
   if (v.sri) c('SRI ' + v.sri, 7.5);
-  if (v.tp === 'C') c('Modifica ' + (v.vrefNum || '') + ' · ' + (v.mot || ''), 7.5);
+  if (v.tp === 'C') c('Modifica ' + (v.vrefNum || '') + ' · ' + sinMoji(v.mot), 7.5);
   c(fechaTxt(v.f) + ' ' + (v.anf && !v.asrv ? '' : horaTxt(v.ts)) + ' · ' + vendDe(v), 7.5);
   if (v.an) c('*** ANULADO ***', 9, true);
   y += 1;
@@ -2588,7 +2591,7 @@ function canvasTicket(v, puntos){
     centro(C.dir, 20); y += 6;
     centro((v.cot ? 'COTIZACIÓN' : { F: 'FACTURA', N: 'NOTA DE VENTA', P: 'PEDIDO', C: 'NOTA DE CRÉDITO' }[v.tp]) + ' ' + v.num, 26, true);
     if (v.sri) centro('SRI ' + v.sri, 20);
-    if (v.tp === 'C') centro('Modifica ' + (v.vrefNum || '') + ' · ' + (v.mot || ''), 20);
+    if (v.tp === 'C') centro('Modifica ' + (v.vrefNum || '') + ' · ' + sinMoji(v.mot), 20);
     centro(fechaTxt(v.f) + ' ' + (v.anf && !v.asrv ? '' : horaTxt(v.ts)) + ' · ' + vendDe(v), 20);
     if (v.an) centro('*** ANULADO ***', 28, true);
     y += 4; const cli = v.cli || CONSUMIDOR;
